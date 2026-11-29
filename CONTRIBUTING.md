@@ -7,7 +7,7 @@ Thanks for helping! Bug reports, fixes and new settings screens are all welcome.
 Open an issue with:
 - your distribution and KDE Plasma version (`plasmashell --version`),
 - what you clicked and what happened (a screenshot helps),
-- the terminal output of `vista-control-panel` if it printed an error.
+- the terminal output of `victorios-control` if it printed an error.
 
 ## Making changes
 

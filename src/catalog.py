@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Vista Control Panel catalog: Windows Vista Control Panel structure mapped onto
+"""VictoriOS Control Panel catalog: Windows VictoriOS Control Panel structure mapped onto
 KDE settings modules (KCMs) and Linux tools.
 
 Actions (strings):

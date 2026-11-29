@@ -1,28 +1,28 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Install (or remove) Vista Control Panel.
+# Install (or remove) VictoriOS Control Panel.
 #
 #   sudo ./install.sh                  install to /usr/local
 #   sudo PREFIX=/usr ./install.sh      install to /usr (e.g. for a distro package)
 #   DESTDIR=/tmp/pkg ./install.sh      stage into a directory (packaging)
 #   sudo ./install.sh --uninstall      remove what install.sh installed
 #
-# Installs: <PREFIX>/lib/vista-control-panel (the program, its applets, the optional
-# settings router), <PREFIX>/bin/vista-control-panel and vista-autoplay, the menu entry, and
+# Installs: <PREFIX>/lib/victorios-control (the program, its applets, the optional
+# settings router), <PREFIX>/bin/victorios-control and victorios-autoplay, the menu entry, and
 # the AutoPlay autostart entry (AutoPlay stays off until switched on in the Control Panel).
 set -eu
 HERE=$(cd "$(dirname "$0")" && pwd)
 PREFIX=${PREFIX:-/usr/local}
 DESTDIR=${DESTDIR:-}
-LIBDIR=$PREFIX/lib/vista-control-panel
+LIBDIR=$PREFIX/lib/victorios-control
 APPS=$PREFIX/share/applications
 AUTOSTART=/etc/xdg/autostart
 
 if [ "${1:-}" = "--uninstall" ]; then
     rm -rf "$DESTDIR$LIBDIR"
-    rm -f "$DESTDIR$PREFIX/bin/vista-control-panel" "$DESTDIR$PREFIX/bin/vista-autoplay" \
-          "$DESTDIR$APPS/vista-control-panel.desktop" "$DESTDIR$AUTOSTART/vista-autoplay.desktop"
-    echo "Vista Control Panel removed from $PREFIX"
+    rm -f "$DESTDIR$PREFIX/bin/victorios-control" "$DESTDIR$PREFIX/bin/victorios-autoplay" \
+          "$DESTDIR$APPS/victorios-control.desktop" "$DESTDIR$AUTOSTART/victorios-autoplay.desktop"
+    echo "VictoriOS Control Panel removed from $PREFIX"
     exit 0
 fi
 
@@ -40,11 +40,11 @@ install -D -m 0755 "$HERE/router/systemsettings" "$DESTDIR$LIBDIR/router/systems
 
 tmp=$(mktemp)
 trap 'rm -f "$tmp"' EXIT
-for b in vista-control-panel vista-autoplay; do
+for b in victorios-control victorios-autoplay; do
     sed "s|@LIBDIR@|$LIBDIR|" "$HERE/bin/$b" > "$tmp"
     install -D -m 0755 "$tmp" "$DESTDIR$PREFIX/bin/$b"
 done
-install -D -m 0644 "$HERE/data/vista-control-panel.desktop" "$DESTDIR$APPS/vista-control-panel.desktop"
-install -D -m 0644 "$HERE/data/vista-autoplay.desktop" "$DESTDIR$AUTOSTART/vista-autoplay.desktop"
+install -D -m 0644 "$HERE/data/victorios-control.desktop" "$DESTDIR$APPS/victorios-control.desktop"
+install -D -m 0644 "$HERE/data/victorios-autoplay.desktop" "$DESTDIR$AUTOSTART/victorios-autoplay.desktop"
 
-echo "Vista Control Panel installed to $PREFIX - start it with: vista-control-panel"
+echo "VictoriOS Control Panel installed to $PREFIX - start it with: victorios-control"

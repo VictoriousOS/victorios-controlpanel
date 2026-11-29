@@ -6,12 +6,12 @@ Everything distro-specific goes through this module, so the same code says "Kubu
 Update" on Kubuntu and "BOONE Update" on BOONE. The name and logo come from
 /etc/os-release (NAME, LOGO); VCP_OS_NAME overrides the name.
 
-Paths: the generic vista-control-panel locations come first; the "denairu" ones are kept
+Paths: the generic victorios-control locations come first; the "denairu" ones are kept
 as fallbacks for BOONE (the distro this project started in)."""
 import os
 import shutil
 
-APP_ID = "vista-control-panel"          # command, desktop file, config folder name
+APP_ID = "victorios-control"          # command, desktop file, config folder name
 LEGACY_ID = "denairu"                   # BOONE's earlier names (read as fallbacks)
 
 

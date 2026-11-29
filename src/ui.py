@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Shared Vista-style widgets and small helpers for the Vista Control Panel: links,
+"""Shared Vista-style widgets and small helpers for the VictoriOS Control Panel: links,
 labels, layouts, the task pane, command running (run, Jobs) and KDE config access
 (kread, kwrite_cmd). All sizes, fonts and colors come from style.py (the design schema)."""
 import os

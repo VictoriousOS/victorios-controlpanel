@@ -1,7 +1,7 @@
 # Control Panel extensions
 
-Drop a Python module here (or in `/etc/vista-control-panel/extensions/` or
-`~/.local/share/vista-control-panel/extensions/`) to add to the Control Panel
+Drop a Python module here (or in `/etc/victorios-control/extensions/` or
+`~/.local/share/victorios-control/extensions/`) to add to the Control Panel
 without touching its core. See [`docs/DESIGN.md`](../../docs/DESIGN.md) for the full guide.
 
 Each `*.py` file here (names starting with `_` are skipped) is imported at startup and

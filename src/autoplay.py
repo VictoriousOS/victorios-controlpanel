@@ -2,7 +2,7 @@
 """AutoPlay: shared settings, content detection and actions (used by the Control Panel's
 AutoPlay page and by autoplay_agent.py).
 
-Settings: vista-control-panel/autoplayrc in the config home (denairu/autoplayrc on BOONE
+Settings: victorios-control/autoplayrc in the config home (denairu/autoplayrc on BOONE
 installs that have it) - [General] Enabled, [Handlers] <kind>=
 "ask" | "open" | "none" | <desktop file id>. Mounting itself is done by KDE's device
 automounter (kded_device_automounterrc [General], plasma-desktop solid-device-automounter;

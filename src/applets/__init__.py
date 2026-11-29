@@ -7,8 +7,8 @@ Catalog entries open them with "native:<ID>[#tab]" (see catalog.py and docs/DESI
 
 Extension directories (later ones override earlier ones with the same ID; see distro.py):
   <control-panel>/extensions/                     shipped with the Control Panel / a distro
-  /etc/vista-control-panel/extensions/            machine-wide additions
-  ~/.local/share/vista-control-panel/extensions/  per-user additions
+  /etc/victorios-control/extensions/            machine-wide additions
+  ~/.local/share/victorios-control/extensions/  per-user additions
   (BOONE's older /etc/denairu/... and ~/.local/share/denairu/... folders are read too)
 An extension module may also define APPLETS / CATEGORIES lists (catalog entries) and
 PAGES (dict), which the Control Panel merges into its catalog."""

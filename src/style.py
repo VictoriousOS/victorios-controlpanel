@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Vista Control Panel design schema.
+"""VictoriOS Control Panel design schema.
 
 Every size, spacing, font and color the Control Panel and its applets use comes from
 here, so all screens look like one product. Based on the Windows Vista UX guidelines
@@ -22,7 +22,7 @@ COLOR = {
     "secondary": "#5b5b5b",     # descriptions, explanations, column captions
     "instruction": "#003399",   # main instruction / page headings (Vista MainInstruction)
     "section": "#003399",       # section headings (Vista group headers)
-    "heading": "#1e7b1e",       # category and applet names (Vista Control Panel green)
+    "heading": "#1e7b1e",       # category and applet names (VictoriOS Control Panel green)
     "link": "#0066cc",          # Vista HyperLinkText
     "link_hover": "#3399ff",    # Vista Hot
     "pane_link": "#ffffff",     # task pane links: white on the blue-green pane
@@ -102,7 +102,7 @@ SIZE = {                  # default window sizes (w, h)
     "control_panel": (980, 700),
     "dialog": (460, 500),            # standard property sheet
     "dialog_wide": (620, 540),       # pages with two columns of controls
-    "taskpane_width": 208,           # Vista Control Panel task pane
+    "taskpane_width": 208,           # VictoriOS Control Panel task pane
     "pane_pitch": 25,                # one task pane link per 25 px (Vista)
     "pane_bullet": 14,               # bullet column before the current page's link
     "dialog_pane_width": 208,        # task pane inside an applet window (as wide as Vista's)

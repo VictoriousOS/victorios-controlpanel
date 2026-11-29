@@ -1,4 +1,4 @@
-# Vista Control Panel — design and developer guide
+# VictoriOS Control Panel — design and developer guide
 
 A Windows Vista style Control Panel: Windows interface, KDE / system backends.
 
@@ -13,7 +13,7 @@ helpers/          small root helpers run through pkexec (e.g. set-computer-name)
 extensions/       optional add-ons shipped with the Control Panel or a distro (see below)
 ```
 
-Run: `vista-control-panel [page]` or `vista-control-panel --applet <id>[#tab]`
+Run: `victorios-control [page]` or `victorios-control --applet <id>[#tab]`
 (from a checkout: `python3 src/controlpanel.py ...`).
 
 ## Design schema (`style.py`)
@@ -105,8 +105,8 @@ Rules of thumb:
 
 ## Extensions
 
-Modules in `extensions/`, `/etc/vista-control-panel/extensions/` or
-`~/.local/share/vista-control-panel/extensions/` can add applets *and* catalog entries
+Modules in `extensions/`, `/etc/victorios-control/extensions/` or
+`~/.local/share/victorios-control/extensions/` can add applets *and* catalog entries
 without touching the core:
 
 ```python
@@ -144,15 +144,15 @@ the built-in one. A broken extension is skipped (see `applets.ERRORS`), never fa
 | `region` | Regional and Language Options | plasma-localerc: formats as all `LC_*` format keys (system locale may override unset ones), display language as `LANG` + `LANGUAGE`; live examples via QLocale; language packs via check-language-support + PackageKit; system locale via localed SetLocale |
 | `defaults` | Default Programs | role -> MIME lists from KDE's componentchooser; mimeapps.list `[Default Applications]`/`[Added Associations]` written at its real path (keeps the session symlink); terminal in kdeglobals |
 | `folderoptions` | Folder Options | kdeglobals SingleClick; dolphinrc `[General]` (full path, tooltips, status bar, check boxes, archives as folders); global view properties `.directory` (hidden files, thumbnails) |
-| `autoplay` | AutoPlay | per kind of content (pictures, videos, music, mixed, drive, DVD): a program, open folder, no action or ask; `vista-control-panel/autoplayrc`; "Use AutoPlay" also switches KDE's device automounter. The AutoPlay window itself is `autoplay_agent.py` (session autostart `vista-autoplay`, opt-in outside BOONE: see the README): watches mountinfo, removable/hot-plug devices only, asks once per insert |
+| `autoplay` | AutoPlay | per kind of content (pictures, videos, music, mixed, drive, DVD): a program, open folder, no action or ask; `victorios-control/autoplayrc`; "Use AutoPlay" also switches KDE's device automounter. The AutoPlay window itself is `autoplay_agent.py` (session autostart `victorios-autoplay`, opt-in outside BOONE: see the README): watches mountinfo, removable/hot-plug devices only, asks once per insert |
 | `notifyicons` | Notification Area Icons | the Vista tray's own settings (shownItems/hiddenItems = Show/Hide, neither = Hide when inactive; showAllItems; sound/network/batteryEnabled = System icons). Live through `org.kde.PlasmaShell.evaluateScript` (writeConfig on the tray's config scheme, which it reloads at once), else the appletsrc file. Program icons from the StatusNotifierWatcher (name: launcher, tooltip title, Id), built-in icons from their plugin metadata (`qtplugin.py` reads it from the .so) |
 | `display` | Display Settings | kscreen-doctor (one config per Apply, 15 s keep/revert); X11 text size: kdeglobals `[KScreen]`, kcmfonts, Xft.dpi + log off |
 
 ## "Open settings" from KDE
 
 KDE opens settings with `systemsettings <module>` (tray popups, widgets). The optional
-router (`router/systemsettings`, installed in `<prefix>/lib/vista-control-panel/router/`) can be
+router (`router/systemsettings`, installed in `<prefix>/lib/victorios-control/router/`) can be
 put first on PATH in a session; it routes module requests to
-`vista-control-panel --kcm <module>`: an applet whose `REPLACES` lists the module opens;
+`victorios-control --kcm <module>`: an applet whose `REPLACES` lists the module opens;
 other modules open in their own window (kcmshell6). Plain `systemsettings` still opens
 System Settings.

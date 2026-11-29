@@ -1,0 +1,20 @@
+Package: victorios-controlpanel
+Version: @VERSION@
+Architecture: all
+Maintainer: VictoriOS <victorios@localhost>
+Section: kde
+Priority: optional
+Installed-Size: @SIZE@
+Depends: python3 (>= 3.10), python3-pyqt6, libkf6kcmutils-bin, libkf6config-bin, systemd
+Recommends: libkscreen-bin, pulseaudio-utils, power-profiles-daemon, network-manager, pkexec, accountsservice, pciutils, plasma-workspace, kinfocenter, plasma-systemmonitor, plasma-discover, packagekit, language-selector-common, openssl
+Suggests: timeshift, kup-backup, filelight, partitionmanager, ksystemlog, kde-config-cron
+Description: Windows 7 style Control Panel for KDE Plasma
+ The VictoriOS Control Panel: Windows 7's Category view and Large / Small icons
+ views, category pages with task links, instant search, breadcrumbs with
+ Back/Forward, and Windows-style settings dialogs with OK / Cancel / Apply
+ (Mouse, Power Options, Sound, Date and Time, Network and Sharing Center, User
+ Accounts, Programs and Features, System Properties and more). The dialogs
+ write the same settings KDE does; everything else opens the matching KDE
+ settings module in its own window.
+ .
+ Based on Vista Control Panel by ChivanCOM.

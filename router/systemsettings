@@ -8,6 +8,6 @@ for real in /usr/bin/systemsettings /usr/local/bin/systemsettings.real; do
     [ -x "$real" ] && break
 done
 case "${1:-}" in
-    kcm*) exec vista-control-panel --kcm "$@" ;;
+    kcm*) exec victorios-control --kcm "$@" ;;
     *) exec "$real" "$@" ;;
 esac

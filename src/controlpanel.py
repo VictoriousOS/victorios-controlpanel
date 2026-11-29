@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Vista Control Panel — a Windows Vista style Control Panel for KDE Plasma.
+"""VictoriOS Control Panel — a Windows Vista style Control Panel for KDE Plasma.
 
 Category View, Classic View, instant search, breadcrumbs with Back/Forward, a task pane
 with Recent Tasks, and a native "System" page. Every link opens a KDE settings module
 on its own (kcmshell6) or the right program; see catalog.py for the mapping.
 
-Usage: vista-control-panel [page]
-       vista-control-panel --applet <id>[#tab]
-       vista-control-panel --kcm <kde module> [--args ...]   (used by the systemsettings router)
+Usage: victorios-control [page]
+       victorios-control --applet <id>[#tab]
+       victorios-control --kcm <kde module> [--args ...]   (used by the systemsettings router)
        page   = home | classic | sysinfo | admintools | backup | sharing | <category id>
        applet = an ID from applets/, e.g. windowcolor | power | mouse | display
 """
@@ -766,15 +766,15 @@ def ensure_icon_theme():
 
 
 def main():
+    args = sys.argv[1:]
+    if args and args[0] in ("-h", "--help"):      # before QApplication: works without a display
+        print(__doc__)
+        return 0
     app = QApplication(sys.argv)
     ensure_icon_theme()
     app.setApplicationName(distro.APP_ID)
     app.setApplicationDisplayName(APP_NAME)
     app.setDesktopFileName(distro.APP_ID)
-    args = sys.argv[1:]
-    if args and args[0] in ("-h", "--help"):
-        print(__doc__)
-        return 0
     if len(args) >= 2 and args[0] == "--kcm":
         # from the systemsettings router: "Open settings" in tray popups, widgets, ...
         kcm, rest = args[1], args[2:]

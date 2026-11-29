@@ -268,9 +268,9 @@ def wanted():
 
 def main():
     app = QApplication(sys.argv)
-    app.setApplicationName("vista-autoplay")
+    app.setApplicationName("victorios-autoplay")
     app.setApplicationDisplayName("AutoPlay")
-    app.setDesktopFileName("vista-autoplay")
+    app.setDesktopFileName("victorios-autoplay")
     app.setQuitOnLastWindowClosed(False)
     if not QIcon.themeName():
         QIcon.setThemeName(kread("kdeglobals", "Icons", "Theme", "breeze") or "breeze")
@@ -285,7 +285,7 @@ def main():
 
     if not wanted():
         return 0
-    lock = QLockFile(os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "vista-autoplay.lock"))
+    lock = QLockFile(os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "victorios-autoplay.lock"))
     if not lock.tryLock(0):
         return 0                                         # already running
     _agent = Agent()
