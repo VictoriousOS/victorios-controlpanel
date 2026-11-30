@@ -202,6 +202,8 @@ class ProgramsAndFeatures(TaskWindow):
                            ("Software sources", ["software-properties-qt"])):
             if shutil.which(argv[0]):
                 self.pane_link(text, lambda a=argv: self.launch(a))
+        if shutil.which("victorios-hub"):        # Windows: "Turn Windows features on or off"
+            self.pane_link(f"Turn {distro.NAME} features on or off", lambda: self.launch(["victorios-hub"]))
         self.pane_layout.addStretch(1)
         v = self.content_layout
         self.heading(v, "Uninstall or change a program",

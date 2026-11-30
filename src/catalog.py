@@ -77,6 +77,7 @@ CATEGORIES = [
     Category("programs", "Programs", "system-software-install", [
         T("Uninstall a program", "native:programs|" + SETUP_PROGRAMS + "|app:plasma-discover --mode Installed"),
         T("Get programs", "app:plasma-discover"),
+        T(f"Turn {distro.NAME} features on or off", "app:victorios-hub"),
     ]),
     Category("users", "User Accounts and Family Safety", "system-users", [
         T("Add or remove user accounts", "native:useraccounts#manage|kcm:kcm_users"),
@@ -277,8 +278,10 @@ APPLETS = [
                T("Uninstall a program", "native:programs|" + SETUP_PROGRAMS + "|app:plasma-discover --mode Installed"),
                T("Change or repair a program", SETUP_PROGRAMS),
                T("View installed updates", UPDATE),
+               T(f"Turn {distro.NAME} features on or off", "app:victorios-hub"),
                T("Run programs made for previous versions of Windows", "app:winecfg"),
-           ], "programs and features uninstall add remove programs apps installed repair"),
+           ], "programs and features uninstall add remove programs apps installed repair "
+              "optional features turn on off steam gaming drivers wine android"),
     Applet("defaults", "Default Programs", "preferences-desktop-default-applications",
            "native:defaults|kcm:kcm_componentchooser", "programs",
            f"Choose the programs {distro.NAME} uses by default", [
