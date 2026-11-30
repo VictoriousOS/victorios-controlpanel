@@ -74,7 +74,17 @@ for p in pages:
         win.grab().save(os.path.join(OUT, "page-" + p.replace(":", "_") + ".png"))
     check(f"page {p}", show)
 
-# ---- native applets
+def mean_lightness(pixmap):
+    """Average lightness (0-255) of a screenshot, sampled on a grid."""
+    img = pixmap.toImage()
+    vals = [img.pixelColor(x, y).lightness()
+            for x in range(0, img.width(), max(1, img.width() // 40))
+            for y in range(0, img.height(), max(1, img.height() // 40))]
+    return sum(vals) / len(vals)
+
+
+# ---- native applets (Qt's own widgets, drawn by the widget style: in dark mode they must
+# come out dark, whatever the style; Kvantum, for one, keeps its theme's colors)
 for aid in sorted(cp.applets.REGISTRY):
     if not cp.applets.available(aid):
         print("skip", aid, "(its backend isn't installed here)")
@@ -82,8 +92,12 @@ for aid in sorted(cp.applets.REGISTRY):
     def show(aid=aid):
         dlg = cp.applets.open_applet(aid, None)
         app.processEvents()
-        dlg.grab().save(os.path.join(OUT, f"applet-{aid}.png"))
+        shot = dlg.grab()
+        shot.save(os.path.join(OUT, f"applet-{aid}.png"))
         dlg.close()
+        light = mean_lightness(shot)
+        assert (light < 128) == style.is_dark(), \
+            f"{'dark' if style.is_dark() else 'light'} mode, but the window's mean lightness is {light:.0f}"
     check(f"applet {aid}", show)
 
 # ---- following the system color scheme while open
@@ -102,6 +116,22 @@ if style.follows_system() and not DARK:
         app.processEvents()
         win.grab().save(os.path.join(OUT, "page-home-followed-dark.png"))
     check("follows the system scheme", follow)
+
+# ---- readable text: light on dark in dark mode, dark on light otherwise
+def readable():
+    from PyQt6.QtGui import QPalette
+    from PyQt6.QtWidgets import QLabel
+    win.navigate("home")
+    app.processEvents()
+    labels = [w for w in win.findChildren(QLabel) if w.isVisible() and w.text().strip()]
+    assert labels, "no labels on the home page"
+    for w in labels:
+        text = w.palette().color(QPalette.ColorRole.WindowText).lightness()
+        assert (text >= 128) == style.is_dark(), \
+            f"{'dark' if style.is_dark() else 'light'} mode, text lightness {text}: {w.text()[:40]!r}"
+    page = QApplication.palette().color(QPalette.ColorRole.Base).lightness()
+    assert (page < 128) == style.is_dark(), f"field background lightness {page}"
+check("readable text", readable)
 
 if failures:
     print("\nFAILURES:\n  " + "\n  ".join(failures))

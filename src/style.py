@@ -354,15 +354,32 @@ def apply_scheme(mode=None, app=None):
     if dark:
         COLOR.update(DARK)
     if mode == "auto" and dark:
-        pal = app.palette()                 # the user's own scheme for the page and its text
-        COLOR["page"] = pal.color(QPalette.ColorRole.Base).name()
-        COLOR["text"] = pal.color(QPalette.ColorRole.Text).name()
-        COLOR["command_area"] = pal.color(QPalette.ColorRole.Window).name()
+        # the user's own scheme for the page and its text, when it really is light-on-dark
+        # (a widget style such as Kvantum can leave dark text in a dark scheme's palette)
+        pal = app.palette()
+        base, text = pal.color(QPalette.ColorRole.Base), pal.color(QPalette.ColorRole.Text)
+        window = pal.color(QPalette.ColorRole.Window)
+        if base.lightness() < 128 and text.lightness() >= 128:
+            COLOR["page"], COLOR["text"] = base.name(), text.name()
+            if window.lightness() < 128:
+                COLOR["command_area"] = window.name()
+        else:                               # unreadable: our own dark palette, Qt's style
+            _use_own_palette(app, True)
     elif dark != system_dark:
-        app.setPalette(_palette(dark))
-        _match_icon_theme(dark)
+        _use_own_palette(app, dark)
     _scheme.update(mode=mode, dark=dark)
     return dark
+
+
+def _use_own_palette(app, dark):
+    """Our light or dark palette for Qt's widgets. Kvantum (VictoriOS's widget style) paints
+    with its theme's own colors and ignores the application palette, so this also switches
+    to Qt's own style."""
+    style = app.style()
+    if style is not None and style.objectName().lower() == "kvantum":
+        app.setStyle("Fusion")
+    app.setPalette(_palette(dark))
+    _match_icon_theme(dark)
 
 
 def is_dark():

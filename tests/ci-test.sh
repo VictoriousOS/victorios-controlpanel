@@ -46,6 +46,21 @@ step "render (dark mode)"
 PATH="$fake:$PATH" VICTORIOS_CONTROL_THEME=dark QT_QPA_PLATFORM=offscreen \
     python3 -I tests/render.py /usr/lib/victorios-control shots/kubuntu-dark
 
+step "render with Kvantum (VictoriOS's widget style), light and dark"
+apt-get install -y -qq --no-install-recommends qt6-style-kvantum curl ca-certificates >/tmp/apt.log 2>&1 \
+    || { tail -20 /tmp/apt.log; fail "kvantum"; }
+# VictoriOS's default Kvantum theme (We10XOS-light, as pinned in victorios/config/themes.conf)
+kv=$(mktemp -d)
+curl -fsSL https://codeload.github.com/yeyushengfan258/We10XOS-kde/tar.gz/270f0d7d3c1f0d5540109e6116d2fa891664f24b \
+    | tar -xz -C "$kv" --strip-components=1 || fail "download We10XOS"
+mkdir -p "$HOME/.config/Kvantum"
+cp -r "$kv/Kvantum/We10XOS-light" "$HOME/.config/Kvantum/"
+printf '[General]\ntheme=We10XOS-light\n' > "$HOME/.config/Kvantum/kvantum.kvconfig"
+for theme in auto dark light; do
+    PATH="$fake:$PATH" QT_STYLE_OVERRIDE=kvantum VICTORIOS_CONTROL_THEME=$theme QT_QPA_PLATFORM=offscreen \
+        python3 -I tests/render.py /usr/lib/victorios-control "shots/kvantum-$theme" || fail "Kvantum, $theme"
+done
+
 step "remove"
 apt-get remove -y -qq victorios-controlpanel >/dev/null
 [ ! -e /usr/bin/victorios-control ] || fail "launcher left behind"

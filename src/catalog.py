@@ -85,6 +85,7 @@ CATEGORIES = [
     ]),
     Category("appearance", "Appearance and Personalization", "preferences-desktop-theme", [
         T("Change the theme", "kcm:kcm_lookandfeel"),
+        T("Turn dark mode on or off", "app:victorios-hub --page themes|kcm:kcm_colors"),
         T("Change desktop background", "native:background|kcm:kcm_wallpaper"),
         T("Adjust screen resolution", "native:display|kcm:kcm_kscreen"),
     ]),
@@ -329,11 +330,12 @@ APPLETS = [
     Applet("personalization", "Personalization", "preferences-desktop-theme", "page:personalize", "appearance",
            "Change the look of your desktop", [
                T("Change the theme", "kcm:kcm_lookandfeel"),
+               T("Turn dark mode on or off", "app:victorios-hub --page themes|kcm:kcm_colors"),
                T("Change desktop background", "native:background|kcm:kcm_wallpaper"),
                T("Change window glass colors", "native:windowcolor|kcm:kcm_colors"),
                T("Change sound effects", "native:sound#sounds|kcm:kcm_soundtheme"),
                T("Change screen saver", "native:screensaver|kcm:kcm_screenlocker"),
-           ], "personalization theme background wallpaper colors"),
+           ], "personalization theme background wallpaper colors dark mode light mode night"),
     Applet("display", "Display", "preferences-desktop-display", "native:display|kcm:kcm_kscreen", "appearance",
            "Resolution, scaling, refresh rate and multiple monitors", [
                T("Make text and other items larger or smaller", "native:display#textsize|kcm:kcm_kscreen"),

@@ -870,11 +870,50 @@ def ensure_icon_theme():
         QIcon.setFallbackThemeName("breeze")
 
 
+CRASH_LOG = os.path.join(os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"),
+                         "victorios-control", "errors.log")
+
+
+def _keep_running_on_errors():
+    """PyQt6 aborts the whole program on an exception in a slot. Instead: log it to
+    CRASH_LOG, show it, and carry on. Hard crashes (in Qt or KDE code) go to the log too."""
+    import faulthandler
+    import traceback
+    try:
+        os.makedirs(os.path.dirname(CRASH_LOG), exist_ok=True)
+        faulthandler.enable(open(CRASH_LOG, "a"))       # kept open for faulthandler
+    except OSError:
+        pass
+    showing = []
+
+    def hook(kind, value, tb):
+        text = "".join(traceback.format_exception(kind, value, tb))
+        sys.stderr.write(text)
+        try:
+            with open(CRASH_LOG, "a") as f:
+                f.write(text + "\n")
+        except OSError:
+            pass
+        if showing or QApplication.instance() is None:
+            return
+        from PyQt6.QtWidgets import QMessageBox
+        showing.append(1)
+        try:
+            box = QMessageBox(QMessageBox.Icon.Warning, APP_NAME,
+                              f"Something went wrong: {value}\n\nThe details are in {CRASH_LOG}.")
+            box.setDetailedText(text)
+            box.exec()
+        finally:
+            showing.clear()
+    sys.excepthook = hook
+
+
 def main():
     args = sys.argv[1:]
     if args and args[0] in ("-h", "--help"):      # before QApplication: works without a display
         print(__doc__)
         return 0
+    _keep_running_on_errors()
     app = QApplication(sys.argv)
     ensure_icon_theme()
     style.apply_scheme()
