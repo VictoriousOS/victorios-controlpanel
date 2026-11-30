@@ -146,7 +146,6 @@ class DeviceProperties(QDialog):
 class DeviceDelegate(QStyledItemDelegate):
     """Vista's sound device rows: a 48 px icon (a green check badge on the default device),
     then the kind of device in black and the hardware and its status in grey."""
-    GREY = "#6d6d6d"
 
     def sizeHint(self, option, index):
         fm = option.fontMetrics
@@ -172,7 +171,7 @@ class DeviceDelegate(QStyledItemDelegate):
             painter.setRenderHint(painter.RenderHint.Antialiasing)
             d = size // 2.4
             b = icon_rect.adjusted(0, size - int(d), int(d) - size, 0)
-            painter.setBrush(QColor("#3d9a3b"))
+            painter.setBrush(QColor(style_color("badge_ok")))
             painter.setPen(QPen(QColor("white"), 1.5))
             painter.drawEllipse(b)
             painter.setPen(QPen(QColor("white"), 2.0))
@@ -185,7 +184,7 @@ class DeviceDelegate(QStyledItemDelegate):
         x = icon_rect.right() + SPACE["icon_gap"]
         y = r.top() + (r.height() - len(lines) * fm.height()) // 2
         for i, line in enumerate(lines):
-            painter.setPen(QColor(style_color("text") if i == 0 else self.GREY))
+            painter.setPen(QColor(style_color("text" if i == 0 else "secondary")))
             painter.drawText(x, y + i * fm.height() + fm.ascent(), fm.elidedText(line, Qt.TextElideMode.ElideRight, r.right() - x))
 
 

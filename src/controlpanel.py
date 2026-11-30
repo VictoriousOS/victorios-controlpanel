@@ -22,8 +22,8 @@ import socket
 import subprocess
 import sys
 
-from PyQt6.QtCore import QSettings, QSize, Qt, QTimer, pyqtSignal
-from PyQt6.QtGui import QFont, QIcon, QKeySequence, QShortcut
+from PyQt6.QtCore import QEvent, QSettings, QSize, Qt, QTimer, pyqtSignal
+from PyQt6.QtGui import QFont, QIcon, QKeySequence, QPalette, QShortcut
 from PyQt6.QtWidgets import (QApplication, QFrame, QGridLayout, QHBoxLayout, QLabel, QMenu,
                              QLineEdit, QListWidget, QListWidgetItem, QMainWindow,
                              QScrollArea, QSizePolicy, QToolButton, QVBoxLayout, QWidget)
@@ -162,6 +162,9 @@ class ControlPanel(QMainWindow):
         self.setStyleSheet(style.stylesheet())
         self.ensurePolished()
         self._size_navbar()
+        self._scheme_key = self._system_scheme_key()
+        self._scheme_timer = QTimer(self, singleShot=True, interval=100)
+        self._scheme_timer.timeout.connect(self._follow_system_scheme)
 
         self._search_timer = QTimer(self, singleShot=True, interval=200)
         self._search_timer.timeout.connect(self._run_search)
@@ -416,6 +419,29 @@ class ControlPanel(QMainWindow):
         if self.pos < len(self.history) - 1:
             self.pos += 1
             self.navigate(self.history[self.pos], push=False)
+
+    # ---- dark mode: follow the system color scheme while open
+    @staticmethod
+    def _system_scheme_key():
+        pal = QApplication.palette()
+        return tuple(pal.color(r).name() for r in (QPalette.ColorRole.Window, QPalette.ColorRole.Base,
+                                                   QPalette.ColorRole.Text))
+
+    def changeEvent(self, e):
+        super().changeEvent(e)
+        if e.type() in (QEvent.Type.PaletteChange, QEvent.Type.ApplicationPaletteChange)                 and style.follows_system():
+            self._scheme_timer.start()          # one rebuild for a burst of change events
+
+    def _follow_system_scheme(self):
+        key = self._system_scheme_key()
+        if key == self._scheme_key:
+            return
+        self._scheme_key = key
+        style.apply_scheme("auto")
+        self.setStyleSheet(style.stylesheet())
+        self.taskpane.update()
+        if self.history:
+            self._render(self.history[self.pos])
 
     def refresh(self):
         self.env = Env()
@@ -851,6 +877,7 @@ def main():
         return 0
     app = QApplication(sys.argv)
     ensure_icon_theme()
+    style.apply_scheme()
     app.setApplicationName(distro.APP_ID)
     app.setApplicationDisplayName(APP_NAME)
     app.setDesktopFileName(distro.APP_ID)

@@ -14,6 +14,9 @@ Forked from Vista Control Panel 1.0.0 and reorganized as Windows 7's Control Pan
 - New: Devices and Printers page, User Account Control (VictoriOS UAC), Taskbar and Start
   Menu opens the VictoriOS Start Menu settings, Programs and Features can hand Change/Repair
   to VictoriOS Setup.
+- Dark mode: a dark palette that follows the system color scheme, live, while the window is
+  open (or forced with `theme=light|dark` in the settings, or `VICTORIOS_CONTROL_THEME`).
+  Colors that were hard-coded in widgets and applets are now design tokens in style.py.
 - Icons now show in sessions without a platform theme; `--help` works without a display.
 - Debian package (build-deb.sh) and an install + offscreen render test (tests/ci-test.sh).
 

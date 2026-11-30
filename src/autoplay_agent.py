@@ -272,6 +272,7 @@ def main():
     app.setApplicationDisplayName("AutoPlay")
     app.setDesktopFileName("victorios-autoplay")
     app.setQuitOnLastWindowClosed(False)
+    style.apply_scheme()
     if not QIcon.themeName():
         QIcon.setThemeName(kread("kdeglobals", "Icons", "Theme", "breeze") or "breeze")
 

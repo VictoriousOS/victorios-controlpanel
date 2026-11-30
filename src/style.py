@@ -11,6 +11,12 @@ The navigation pane is Windows 7's: a pale blue gradient with a hairline on its 
 dark blue links, the current page in bold black, no bullets. (The fork's upstream, Vista
 Control Panel, drew Vista's blue-to-green pane here.)
 
+Dark mode: COLOR holds the light palette and DARK overrides it. apply_scheme() picks one:
+by default the system's (a dark KDE color scheme gives the dark palette, with the page and
+text colors taken from the scheme itself), and the Control Panel follows later changes of
+the system scheme. So code must look colors up when it builds or paints something
+(color(key) / COLOR[key]), never copy them into module constants.
+
 Fonts are *ratios* of the system UI font, so a larger system font scales everything
 consistently. Use the roles below; don't set point sizes or colors directly."""
 from dataclasses import dataclass
@@ -70,7 +76,109 @@ COLOR = {
     "stand": "#2b2f35",
     "status_on": "#2e9b3a",     # "On" indicator (Sharing and Discovery)
     "on_error": "#ffffff",      # mark drawn on an error-colored badge (network map)
+    "navbar_g0": "#f4f7fc",     # address row gradient, top ... bottom, and its bottom line
+    "navbar_g1": "#d4dbed",
+    "navbar_g2": "#e1e6f6",
+    "navbar_edge": "#8b9db5",
+    "details_g0": "#f6faf9",    # Explorer details pane (Programs and Features), left ... right
+    "details_g1": "#edfaff",
+    "details_g2": "#e8f7fc",
+    "details_g3": "#d5ebf8",
+    "details_g4": "#c7ddf2",
+    "details_g5": "#c0dbf0",
+    "details_shade": "#9fbcd2",  # shading under its top line
+    "details_line": "#a7b1ba",
+    "details_key": "#5a6779",   # "Publisher:", "Size:" ...
+    "list_border": "#8e9fb6",   # frame around the program list
+    "box_rule": "#d0d0d0",      # Network and Sharing Center: box and row rules (measured)
+    "row_bg": "#f3f4f8",        # Sharing and Discovery row background (measured)
+    "button_g0": "#ffffff",     # round expand button: gradient, hover, edge and chevron
+    "button_g1": "#eef2f7",
+    "button_g2": "#d9e1ea",
+    "button_hover_g1": "#e3f1fb",
+    "button_hover_g2": "#c4e2f7",
+    "button_edge": "#7d8fa5",
+    "button_edge_hover": "#3c7fb1",
+    "button_glyph": "#2b3c52",
+    "link_ok": "#86c15e",       # network map: a working connection (green double line)
+    "link_ok2": "#5c9f37",
+    "badge_ok": "#3d9a3b",      # green check badge on the default sound device
 }
+
+# Windows 7 had no dark mode. This is the same design in the colors Windows 10 / 11 use for
+# dark apps: near-black pages, light text, lighter blues and greens. Keys not listed here
+# (the monitor illustration, the Vista command bar, ...) are dark enough already.
+DARK = {
+    "text": "#e6e6e6",
+    "secondary": "#a9adb3",
+    "instruction": "#82b4ff",
+    "section": "#82b4ff",
+    "heading": "#6cc76c",
+    "link": "#5eaaff",
+    "link_hover": "#99caff",
+    "pane_link": "#a8c2f0",
+    "pane_hover": "#99caff",
+    "pane_current": "#ffffff",
+    "pane_heading": "#a0a6ad",
+    "pane_g0": "#222b36",
+    "pane_g1": "#1f2731",
+    "pane_g2": "#1c232c",
+    "pane_g3": "#192028",
+    "pane_edge": "#35414f",
+    "task_sep": "#6b7078",
+    "item_hover": "#1f3a52",
+    "item_hover_border": "#3d7fb0",
+    "error": "#ff6b6b",
+    "rule": "#3a4048",
+    "command_area": "#25282c",
+    "command_line": "#3a3e44",
+    "page": "#191a1c",
+    "pane_top": "#222b36",
+    "pane_bottom": "#1c232c",
+    "pane_border": "#35465a",
+    "field_border": "#4d6580",
+    "crumb_sep": "#8f9db0",
+    "select": "#4a9af0",
+    "swatch_border": "#5f6c7c",
+    "clock_rim": "#5f7590",
+    "clock_face": "#23272c",
+    "clock_tick": "#c8d2de",
+    "clock_tick_minor": "#5b6675",
+    "clock_hand": "#e4ecf5",
+    "clock_second": "#ff6b5b",
+    "canvas": "#1e2227",
+    "monitor": "#3f6596",
+    "monitor_disabled": "#4a5260",
+    "monitor_selected": "#4a9af0",
+    "status_on": "#4cc35a",
+    "navbar_g0": "#30353c",
+    "navbar_g1": "#262a30",
+    "navbar_g2": "#22262b",
+    "navbar_edge": "#0f1114",
+    "details_g0": "#1d2227",
+    "details_g1": "#1c242b",
+    "details_g2": "#1b252e",
+    "details_g3": "#1a2733",
+    "details_g4": "#1a2838",
+    "details_g5": "#1a293b",
+    "details_shade": "#000000",
+    "details_line": "#3a4048",
+    "details_key": "#9aa6b5",
+    "list_border": "#4d6580",
+    "box_rule": "#3a3e44",
+    "row_bg": "#202326",
+    "button_g0": "#4a5059",
+    "button_g1": "#383d44",
+    "button_g2": "#2c3036",
+    "button_hover_g1": "#2c4a66",
+    "button_hover_g2": "#24405a",
+    "button_edge": "#5f6c7c",
+    "button_edge_hover": "#3d7fb0",
+    "button_glyph": "#dfe6ee",
+}
+LIGHT = dict(COLOR)
+SCHEMES = ("auto", "light", "dark")
+_scheme = {"mode": "auto", "dark": False}
 
 # ----------------------------------------------------------------------------- spacing
 # Vista's spacing (UX guidelines, relative pixels): 11 margins, 7 related, 11 unrelated,
@@ -179,6 +287,92 @@ def color(role_or_key):
     return COLOR[role_or_key]
 
 
+def system_is_dark(app=None):
+    """Whether the desktop's color scheme is dark (KDE sets the application palette from it)."""
+    from PyQt6.QtGui import QPalette
+    from PyQt6.QtWidgets import QApplication
+    app = app or QApplication.instance()
+    return app.palette().color(QPalette.ColorRole.Window).lightness() < 128
+
+
+def _palette(dark):
+    """A light or dark QPalette in our colors, for when the chosen scheme isn't the system's."""
+    from PyQt6.QtGui import QColor, QPalette
+    R, c = QPalette.ColorRole, {**LIGHT, **(DARK if dark else {})}
+    pal = QPalette()
+    roles = {R.Window: c["command_area"], R.Base: c["page"], R.AlternateBase: c["row_bg"],
+             R.Text: c["text"], R.WindowText: c["text"], R.ButtonText: c["text"],
+             R.ToolTipBase: c["page"], R.ToolTipText: c["text"], R.PlaceholderText: c["secondary"],
+             R.Link: c["link"], R.HighlightedText: "#ffffff", R.BrightText: "#ffffff",
+             R.Highlight: "#3a7bd5" if dark else "#3399ff",
+             R.Button: "#33373d" if dark else "#efefef",
+             R.Light: "#4a4f57" if dark else "#ffffff",
+             R.Midlight: "#3a3e44" if dark else "#e3e3e3",
+             R.Mid: "#2c3036" if dark else "#a0a0a0",
+             R.Dark: "#15171a" if dark else "#a0a0a0",
+             R.Shadow: "#000000" if dark else "#696969"}
+    for role, value in roles.items():
+        pal.setColor(role, QColor(value))
+    for role in (R.Text, R.WindowText, R.ButtonText):
+        pal.setColor(QPalette.ColorGroup.Disabled, role, QColor("#6b7078" if dark else "#a0a0a0"))
+    return pal
+
+
+def _match_icon_theme(dark):
+    """Breeze <-> Breeze Dark with a forced scheme, so monochrome icons stay visible. (When
+    following the system, Plasma already recolors its icons for the scheme.)"""
+    import os
+    from PyQt6.QtGui import QIcon
+    pairs = {"breeze": "breeze-dark", "breeze-dark": "breeze"}
+    name = QIcon.themeName()
+    want = pairs.get(name)
+    if want and (want == "breeze-dark") == dark and any(
+            os.path.isfile(os.path.join(d, want, "index.theme")) for d in QIcon.themeSearchPaths()):
+        QIcon.setThemeName(want)
+
+
+def apply_scheme(mode=None, app=None):
+    """Choose the light or dark palette and fill COLOR with it; returns True if dark.
+
+    mode: "auto" (follow the system), "light" or "dark". None: $VICTORIOS_CONTROL_THEME,
+    else the "theme" setting (~/.config/victorios-control/ControlPanel.conf), else
+    "auto". A choice that differs from the system's also sets the application palette, so
+    Qt's own widgets (check boxes, lists, fields) agree with the pages."""
+    import os
+    from PyQt6.QtCore import QSettings
+    from PyQt6.QtGui import QPalette
+    from PyQt6.QtWidgets import QApplication
+    app = app or QApplication.instance()
+    if mode is None:
+        mode = os.environ.get("VICTORIOS_CONTROL_THEME") or \
+            QSettings("victorios-control", "ControlPanel").value("theme", "auto")
+    mode = mode if mode in SCHEMES else "auto"
+    system_dark = system_is_dark(app)
+    dark = system_dark if mode == "auto" else mode == "dark"
+    COLOR.clear()
+    COLOR.update(LIGHT)
+    if dark:
+        COLOR.update(DARK)
+    if mode == "auto" and dark:
+        pal = app.palette()                 # the user's own scheme for the page and its text
+        COLOR["page"] = pal.color(QPalette.ColorRole.Base).name()
+        COLOR["text"] = pal.color(QPalette.ColorRole.Text).name()
+        COLOR["command_area"] = pal.color(QPalette.ColorRole.Window).name()
+    elif dark != system_dark:
+        app.setPalette(_palette(dark))
+        _match_icon_theme(dark)
+    _scheme.update(mode=mode, dark=dark)
+    return dark
+
+
+def is_dark():
+    return _scheme["dark"]
+
+
+def follows_system():
+    return _scheme["mode"] == "auto"
+
+
 def margins(layout, kind):
     """Set a layout's contents margins from MARGIN[kind]; returns the layout."""
     layout.setContentsMargins(*MARGIN[kind])
@@ -191,8 +385,9 @@ def stylesheet():
     return f"""
 #navbar {{
     /* the same light glass-like band as Dolphin's address row (Kvantum toolbar) */
-    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #f4f7fc, stop:0.04 #d4dbed, stop:1 #e1e6f6);
-    border-bottom: 1px solid #8b9db5;
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 {c['navbar_g0']}, stop:0.04 {c['navbar_g1']},
+                                stop:1 {c['navbar_g2']});
+    border-bottom: 1px solid {c['navbar_edge']};
 }}
 #content, #page, #classic {{ background: {c['page']}; }}
 QToolButton#addressdrop {{ border: none; background: transparent; }}

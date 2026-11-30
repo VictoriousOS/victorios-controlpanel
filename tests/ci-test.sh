@@ -42,6 +42,10 @@ fake=$(mktemp -d)
 chmod +x "$fake/kcmshell6"
 PATH="$fake:$PATH" QT_QPA_PLATFORM=offscreen python3 -I tests/render.py /usr/lib/victorios-control shots/kubuntu
 
+step "render (dark mode)"
+PATH="$fake:$PATH" VICTORIOS_CONTROL_THEME=dark QT_QPA_PLATFORM=offscreen \
+    python3 -I tests/render.py /usr/lib/victorios-control shots/kubuntu-dark
+
 step "remove"
 apt-get remove -y -qq victorios-controlpanel >/dev/null
 [ ! -e /usr/bin/victorios-control ] || fail "launcher left behind"

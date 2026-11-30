@@ -6,9 +6,9 @@ It has Windows 7's **View by: Category / Large icons / Small icons**, the eight 
 
 ![Control Panel, Category view](docs/screenshots/home.png)
 
-| Hardware and Sound | Small icons |
-|---|---|
-| ![Hardware and Sound](docs/screenshots/hardware.png) | ![Small icons](docs/screenshots/icons.png) |
+| Hardware and Sound | Small icons | Dark mode |
+|---|---|---|
+| ![Hardware and Sound](docs/screenshots/hardware.png) | ![Small icons](docs/screenshots/icons.png) | ![Dark mode](docs/screenshots/home-dark.png) |
 
 ## Based on Vista Control Panel
 
@@ -63,6 +63,7 @@ See [CHANGELOG.md](CHANGELOG.md).
   - User Accounts
   - Window Color and Appearance
 - **Everything else** opens the matching KDE settings module in its own window. Items whose module or program isn't installed are hidden.
+- **Dark mode** follows the system: pick a dark color scheme (e.g. Breeze Dark) and the Control Panel turns dark, even while it is open. Windows 7 had no dark mode, so this is the same design in the colors Windows 10 and 11 use for dark apps. To force one, set `theme=light` or `theme=dark` under `[General]` in `~/.config/victorios-control/ControlPanel.conf`, or set `VICTORIOS_CONTROL_THEME`.
 - **AutoPlay** asks what to do when you plug in a USB stick, camera or disc. It is off until you turn it on.
 - **Extensions:** Python modules in `/etc/victorios-control/extensions/` or `~/.local/share/victorios-control/extensions/` can add pages, items and dialogs. See [`src/extensions/README.md`](src/extensions/README.md).
 
@@ -92,7 +93,8 @@ docker run --rm -v "$PWD:/src" -w /src ubuntu:26.04 sh tests/ci-test.sh
 
 `tests/ci-test.sh` builds and installs the package in a clean Ubuntu 26.04 container and checks the catalog. It then opens every page and every native dialog offscreen and saves screenshots twice:
 - `shots/bare/`, with only the package's dependencies
-- `shots/kubuntu/`, as on a full Kubuntu 26.04 install. A stand-in `kcmshell6` reports every KDE settings module that Kubuntu ships, from `tests/kcms-ubuntu-26.04.txt`.
+- `shots/kubuntu/`, as on a full Kubuntu 26.04 install. A stand-in `kcmshell6` reports every KDE settings module that Kubuntu ships, from `tests/kcms-ubuntu-26.04.txt`. This run also checks that an open window turns dark when the system scheme does.
+- `shots/kubuntu-dark/`, the same in dark mode.
 
 ## Status
 

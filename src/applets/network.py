@@ -160,7 +160,7 @@ class NetworkMap(QWidget):
             # Vista: a working link is a green double line, a broken one a grey dashed line
             x0, x1 = a.x() + size / 2 + SPACE["related"], b.x() - size / 2 - SPACE["related"]
             if ok:
-                for dy, col in ((-1.5, "#86c15e"), (1.5, "#5c9f37")):
+                for dy, col in ((-1.5, COLOR["link_ok"]), (1.5, COLOR["link_ok2"])):
                     p.setPen(QPen(QColor(col), 1.2))
                     p.drawLine(QPointF(x0, a.y() + dy), QPointF(x1, b.y() + dy))
             else:
@@ -186,8 +186,6 @@ class NetworkMap(QWidget):
 
 # ----------------------------------------------------------------------------- status window
 # --- Vista's ruled information box and Sharing and Discovery rows -----------------------
-VISTA_BOX = "#d0d0d0"        # box and row rules (measured, Network and Sharing Center)
-VISTA_ROW = "#f3f4f8"        # Sharing and Discovery row background (measured)
 LABEL_COLUMN = 175           # first column of those boxes (measured: 236 -> 411 px)
 
 
@@ -195,8 +193,9 @@ def ruled_box(rows):
     """[(label, value, trailing widget or None)] in a light grey box, one rule per row."""
     box = QFrame()
     box.setObjectName("ruledbox")
-    box.setStyleSheet(f"QFrame#ruledbox {{ border: 1px solid {VISTA_BOX}; border-left: none; border-right: none; }}"
-                      f" QFrame#ruledrow {{ border-top: 1px solid {VISTA_BOX}; }}")
+    rule = COLOR["box_rule"]
+    box.setStyleSheet(f"QFrame#ruledbox {{ border: 1px solid {rule}; border-left: none; border-right: none; }}"
+                      f" QFrame#ruledrow {{ border-top: 1px solid {rule}; }}")
     v = vbox(box, "none", "none")
     for i, (label, value, extra) in enumerate(rows):
         row = QFrame()
@@ -231,15 +230,16 @@ class Expander(QPushButton):
         r = self.rect().adjusted(2, 2, -2, -2)
         hover = self.underMouse()
         g = QLinearGradient(QPointF(r.topLeft()), QPointF(r.bottomLeft()))
-        g.setColorAt(0, QColor("#ffffff"))
-        g.setColorAt(0.5, QColor("#eef2f7" if not hover else "#e3f1fb"))
-        g.setColorAt(1, QColor("#d9e1ea" if not hover else "#c4e2f7"))
+        c = COLOR
+        g.setColorAt(0, QColor(c["button_g0"]))
+        g.setColorAt(0.5, QColor(c["button_hover_g1" if hover else "button_g1"]))
+        g.setColorAt(1, QColor(c["button_hover_g2" if hover else "button_g2"]))
         p.setBrush(g)
-        p.setPen(QPen(QColor("#7d8fa5" if not hover else "#3c7fb1"), 1))
+        p.setPen(QPen(QColor(c["button_edge_hover" if hover else "button_edge"]), 1))
         p.drawEllipse(r)
         c = QPointF(r.center()) + QPointF(0.5, 0.5)
         d = 1 if not self.isChecked() else -1
-        p.setPen(QPen(QColor("#2b3c52"), 1.6, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
+        p.setPen(QPen(QColor(c["button_glyph"]), 1.6, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
         p.setBrush(Qt.BrushStyle.NoBrush)
         p.drawPolyline(QPolygonF([c + QPointF(-3.5, -1.8 * d), c + QPointF(0, 1.8 * d), c + QPointF(3.5, -1.8 * d)]))
         p.end()
@@ -252,10 +252,11 @@ class SharingRows(QFrame):
     def __init__(self, rows, launch):
         super().__init__()
         self.setObjectName("sharing")
-        self.setStyleSheet(f"QFrame#sharing {{ border: 1px solid {VISTA_BOX}; }}"
-                           f" QFrame#sharingrow {{ background: {VISTA_ROW}; }}"
-                           f" QFrame#sharingmore {{ background: {style.color('page')}; border-top: 1px solid {VISTA_BOX};"
-                           f" border-bottom: 1px solid {VISTA_BOX}; }}")
+        rule = COLOR["box_rule"]
+        self.setStyleSheet(f"QFrame#sharing {{ border: 1px solid {rule}; }}"
+                           f" QFrame#sharingrow {{ background: {COLOR['row_bg']}; }}"
+                           f" QFrame#sharingmore {{ background: {style.color('page')}; border-top: 1px solid {rule};"
+                           f" border-bottom: 1px solid {rule}; }}")
         v = vbox(self, "none", "none")
         for name, on, text, action, argv in rows:
             row = QFrame()

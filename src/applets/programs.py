@@ -237,7 +237,7 @@ class ProgramsAndFeatures(TaskWindow):
         list_box.addWidget(self.details)
         frame = QFrame()
         frame.setObjectName("listframe")
-        frame.setStyleSheet("QFrame#listframe { border: 1px solid #8e9fb6; }")
+        frame.setStyleSheet(f"QFrame#listframe {{ border: 1px solid {style.color('list_border')}; }}")
         frame.setLayout(list_box)
         v.addWidget(frame, 1)
         self._total = 0

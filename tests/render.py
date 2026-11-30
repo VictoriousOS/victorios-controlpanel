@@ -3,6 +3,9 @@
 screenshot of each; exit non-zero if any of them raises, or if the catalog is inconsistent.
 
   QT_QPA_PLATFORM=offscreen python3 tests/render.py <libdir> <outdir>
+
+VICTORIOS_CONTROL_THEME=dark renders the dark palette. With the default ("auto", follow the
+system) it also checks that an open Control Panel turns dark when the system scheme does.
 """
 import os
 import sys
@@ -13,12 +16,16 @@ sys.path.insert(0, LIBDIR)
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 os.makedirs(OUT, exist_ok=True)
 
+from PyQt6.QtCore import QThread  # noqa: E402
 from PyQt6.QtWidgets import QApplication  # noqa: E402
 
 import controlpanel as cp  # noqa: E402
+import style  # noqa: E402
 
 app = QApplication(sys.argv)
 cp.ensure_icon_theme()
+DARK = style.apply_scheme()
+print("palette:", "dark" if DARK else "light", "(follows the system)" if style.follows_system() else "")
 failures = []
 
 
@@ -78,6 +85,23 @@ for aid in sorted(cp.applets.REGISTRY):
         dlg.grab().save(os.path.join(OUT, f"applet-{aid}.png"))
         dlg.close()
     check(f"applet {aid}", show)
+
+# ---- following the system color scheme while open
+if style.follows_system() and not DARK:
+    def follow():
+        win.navigate("home")
+        light_page = style.color("page")
+        app.setPalette(style._palette(True))          # the desktop switches to a dark scheme
+        for _ in range(50):
+            app.processEvents()
+            if style.is_dark():
+                break
+            QThread.msleep(20)
+        assert style.is_dark(), "the Control Panel didn't follow the system to dark"
+        assert style.color("page") != light_page
+        app.processEvents()
+        win.grab().save(os.path.join(OUT, "page-home-followed-dark.png"))
+    check("follows the system scheme", follow)
 
 if failures:
     print("\nFAILURES:\n  " + "\n  ".join(failures))

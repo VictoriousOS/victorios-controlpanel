@@ -401,7 +401,7 @@ class DetailsPane(QFrame):
         col, r = 2, 0
         for key, value in pairs:
             k = text_label(key, "secondary", wrap=False, selectable=False)
-            k.setStyleSheet(k.styleSheet() + "color: #5a6779;")
+            k.setStyleSheet(k.styleSheet() + f"color: {style.color('details_key')};")
             k.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignTop)
             self.grid.addWidget(k, r, col)
             self.grid.addWidget(text_label(value, "body", wrap=False, selectable=True), r, col + 1)
@@ -416,15 +416,17 @@ class DetailsPane(QFrame):
         p = QPainter(self)
         r = self.rect()
         g = QLinearGradient(0, 0, r.width(), 0)
-        for at, c in ((0.0, "#f6faf9"), (0.37, "#edfaff"), (0.55, "#e8f7fc"), (0.72, "#d5ebf8"),
-                      (0.9, "#c7ddf2"), (1.0, "#c0dbf0")):
-            g.setColorAt(at, QColor(c))
+        for i, at in enumerate((0.0, 0.37, 0.55, 0.72, 0.9, 1.0)):
+            g.setColorAt(at, QColor(style.color(f"details_g{i}")))
         p.fillRect(r, g)
         shade = QLinearGradient(0, 0, 0, 8)
-        shade.setColorAt(0, QColor(0x9f, 0xbc, 0xd2, 120))
-        shade.setColorAt(1, QColor(0x9f, 0xbc, 0xd2, 0))
+        sc = QColor(style.color("details_shade"))
+        sc.setAlpha(120)
+        shade.setColorAt(0, sc)
+        sc.setAlpha(0)
+        shade.setColorAt(1, sc)
         p.fillRect(0, 0, r.width(), 8, shade)
-        p.setPen(QColor("#a7b1ba"))
+        p.setPen(QColor(style.color("details_line")))
         p.drawLine(0, 0, r.width(), 0)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         w, hgt = r.width(), r.height()
@@ -433,7 +435,7 @@ class DetailsPane(QFrame):
             x0 = w - 0.22 * w + i * 9
             path.moveTo(x0, hgt + 2)
             path.cubicTo(x0 + 0.06 * w, hgt * 0.55, w - 0.07 * w, hgt * 0.25, w + 4, 2 + i * 4)
-            p.setPen(QPen(QColor(255, 255, 255, 190 - i * 35), 1.2))
+            p.setPen(QPen(QColor(255, 255, 255, (190 - i * 35) // (4 if style.is_dark() else 1)), 1.2))
             p.drawPath(path)
         p.end()
 
