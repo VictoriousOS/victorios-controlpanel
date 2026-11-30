@@ -5,7 +5,8 @@ labels, layouts, the task pane, command running (run, Jobs) and KDE config acces
 import os
 import subprocess
 
-from PyQt6.QtCore import QObject, QPoint, QProcess, QRect, QSize, Qt, pyqtSignal
+from PyQt6.QtCore import QObject, QPoint, QProcess, QRect, QSize, Qt, QTimer, pyqtSignal
+from PyQt6 import sip
 from PyQt6.QtGui import QIcon
 from PyQt6.QtWidgets import (QFrame, QGridLayout, QHBoxLayout, QLabel, QLayout, QListWidget, QSizePolicy,
                              QWidget, QVBoxLayout)
@@ -59,15 +60,21 @@ class Link(QLabel):
         self._paint(False)
 
     def mouseReleaseEvent(self, e):
-        if e.button() == Qt.MouseButton.LeftButton and self.rect().contains(e.position().toPoint()):
-            self.clicked.emit()
+        hit = e.button() == Qt.MouseButton.LeftButton and self.rect().contains(e.position().toPoint())
         super().mouseReleaseEvent(e)
+        if hit:
+            self._click()
 
     def keyPressEvent(self, e):
         if e.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter, Qt.Key.Key_Space):
-            self.clicked.emit()
+            self._click()
             return
         super().keyPressEvent(e)
+
+    def _click(self):
+        # A click often moves to another page, which deletes this link: emit only once Qt has
+        # finished with the event, never while the link's own handler is still running
+        QTimer.singleShot(0, lambda: None if sip.isdeleted(self) else self.clicked.emit())
 
 
 def icon_label(name, size="large"):

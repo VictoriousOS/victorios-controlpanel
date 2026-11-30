@@ -133,6 +133,36 @@ def readable():
     assert (page < 128) == style.is_dark(), f"field background lightness {page}"
 check("readable text", readable)
 
+# ---- clicking links with the mouse: a link that moves to another page is deleted while its
+# click is still being handled ("wrapped C/C++ object of type Link has been deleted")
+def click_links():
+    from PyQt6.QtCore import QPoint
+    from PyQt6.QtTest import QTest
+    import ui
+    errors = []
+    old = sys.excepthook
+    sys.excepthook = lambda *exc: errors.append("".join(traceback.format_exception(*exc)))
+    try:
+        for i in range(3):
+            win.navigate("category")
+            app.processEvents()
+            # the green category names: each moves to that category's page
+            links = [w for w in win.findChildren(ui.Link) if w.isVisible() and w._role == "link_title"]
+            assert links, "no category links"
+            before = win.history[win.pos]
+            QTest.mouseClick(links[i], Qt.MouseButton.LeftButton, pos=QPoint(2, 2))
+            for _ in range(50):
+                app.processEvents()
+                if win.history[win.pos] != before:
+                    break
+                QThread.msleep(10)
+            assert win.history[win.pos] != before, "the click didn't move to the category"
+    finally:
+        sys.excepthook = old
+    assert not errors, errors[0]
+from PyQt6.QtCore import Qt  # noqa: E402
+check("clicking links", click_links)
+
 if failures:
     print("\nFAILURES:\n  " + "\n  ".join(failures))
     sys.exit(1)
