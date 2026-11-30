@@ -55,7 +55,7 @@ T = Task      # short alias for the tables below
 # VictoriOS's own tools; each falls back to KDE's equivalent where it isn't installed.
 # (Both command names are listed while the Winnux packages are being renamed.)
 START_MENU_SETTINGS = "app:victorios-startmenu-settings|app:winnux-startmenu-settings"
-UAC_SETTINGS = "app:victorios-uac-settings|app:winnux-uac-settings"
+UAC_SETTINGS = "app:vic-uac-settings|app:victorios-uac-settings|app:winnux-uac-settings"
 SETUP_PROGRAMS = "app:victorios-programs-and-features|app:winnux-programs-and-features"
 UPDATE = "app:plasma-discover --mode Update"
 
