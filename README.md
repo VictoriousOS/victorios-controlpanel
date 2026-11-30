@@ -1,112 +1,106 @@
-# Vista Control Panel
+# VictoriOS Control Panel
 
-A Windows Vista style Control Panel for KDE Plasma on Linux. It has Vista's Category View,
-Classic View, instant search, breadcrumbs, Back/Forward and task links, and its own settings
-dialogs built like Vista's (Mouse, Power Options, Window Color, Sound, Network and Sharing
-Center, User Accounts, …). These dialogs change the real KDE and system settings.
+A Windows 7 style Control Panel for KDE Plasma, made for [VictoriOS](../victorios) and working on any Plasma 6 desktop.
 
-It pairs with [VistaThemePlasma](https://gitgud.io/aeroshell/vtp/vistathemeplasma), which makes
-the Plasma desktop itself look like Vista. It also runs on a plain Plasma desktop.
+It has Windows 7's **View by: Category / Large icons / Small icons**, the eight categories with their task links, category pages with the navigation pane, instant search, and breadcrumbs with Back/Forward, where each ▸ lists what is below it. It also has Windows-style settings dialogs with OK / Cancel / Apply. These dialogs change the real KDE and system settings, so KDE's own System Settings always agrees with them.
 
-![Control Panel home](docs/screenshots/home.png)
+![Control Panel, Category view](docs/screenshots/home.png)
 
-| Category page | Classic View |
+| Hardware and Sound | Small icons |
 |---|---|
-| ![Hardware and Sound](docs/screenshots/hardware.png) | ![Classic View](docs/screenshots/classic.png) |
+| ![Hardware and Sound](docs/screenshots/hardware.png) | ![Small icons](docs/screenshots/icons.png) |
 
-| Mouse | Window Color | Power Options |
-|---|---|---|
-| ![Mouse](docs/screenshots/mouse.png) | ![Window Color](docs/screenshots/windowcolor.png) | ![Power Options](docs/screenshots/power.png) |
+## Based on Vista Control Panel
 
-## Features
+This is a fork of **[Vista Control Panel](https://github.com/ChivanCOM/vista-control-panel)** by ChivanCOM, which contributed the native dialogs, the catalog design and most of the code. It is GPL-3.0-or-later, like the original. Fixes that aren't specific to VictoriOS should go back upstream; the original is the `upstream` remote.
 
-- **Category View and Classic View**, with Vista's categories, task links and "See also" pane.
-- **Instant search** over every task and setting, and **Recent Tasks** in the task pane.
-- **Built-in settings dialogs**, all with Vista's OK / Cancel / Apply buttons. They write the same settings KDE does, so KDE's own System Settings always agrees:
+What this fork changes:
+- It reorganizes the Control Panel as Windows 7's, in place of Vista's.
+- It adds the VictoriOS tools:
+  - **User Account Control** opens the VictoriOS UAC settings.
+  - **Taskbar and Start Menu** opens the VictoriOS Start Menu settings.
+  - **Programs and Features** hands *Change or repair a program* to VictoriOS Setup.
+- It is packaged as a `.deb`.
+
+See [CHANGELOG.md](CHANGELOG.md).
+
+## What's in it
+
+- **Categories:**
+  - System and Security
+  - Network and Internet
+  - Hardware and Sound
+  - Programs
+  - User Accounts and Family Safety
+  - Appearance and Personalization
+  - Clock, Language, and Region
+  - Ease of Access
+- **Pages:**
+  - System
+  - Devices and Printers
+  - Personalization
+  - Administrative Tools
+  - Backup and Restore
+  - File Sharing
+- **Native dialogs:**
   - AutoPlay
   - Date and Time
   - Default Programs
   - Desktop Background
   - Desktop Icon Settings
-  - Display Settings
+  - Display
   - Folder Options
   - Keyboard
   - Mouse
   - Network and Sharing Center
   - Notification Area Icons
-  - Personalization
   - Power Options
   - Programs and Features
-  - Regional and Language Options
+  - Region and Language
   - Screen Saver
   - Sound
   - System Properties
   - User Accounts
   - Window Color and Appearance
-- **Everything else opens the matching KDE settings module** in its own window. The optional
-  router can make "System Settings" links from other apps open the Control Panel instead.
-- **AutoPlay**: asks what to do when you plug in a USB stick, camera or disc, as Vista does.
-  It is off until you turn it on in the Control Panel.
-- **Extensions**: drop a Python module into an extensions folder to add your own pages and
-  links (see [`src/extensions/README.md`](src/extensions/README.md)).
-
-## Requirements
-
-- Python 3.10+ and PyQt6 (`python3-pyqt6` on Debian/Ubuntu/Fedora, `python-pyqt6` on Arch)
-- KDE Plasma 6, including `kcmshell6`, `kreadconfig6`, `kwriteconfig6` and `kscreen-doctor`
-- systemd tools: `hostnamectl`, `timedatectl`, `localectl`, `busctl`
-- Optional, for some pages:
-  - `nmcli` (NetworkManager) for networks
-  - `pactl` (PipeWire or PulseAudio) for sound
-  - `powerprofilesctl` for power plans
-  - `pkexec` (polkit) for administrator changes
-  - AccountsService for user accounts
+- **Everything else** opens the matching KDE settings module in its own window. Items whose module or program isn't installed are hidden.
+- **AutoPlay** asks what to do when you plug in a USB stick, camera or disc. It is off until you turn it on.
+- **Extensions:** Python modules in `/etc/victorios-control/extensions/` or `~/.local/share/victorios-control/extensions/` can add pages, items and dialogs. See [`src/extensions/README.md`](src/extensions/README.md).
 
 ## Install
 
-```sh
-git clone https://github.com/ChivanCOM/vista-control-panel.git
-cd vista-control-panel
-sudo ./install.sh                  # installs to /usr/local
-vista-control-panel                # or find "Control Panel" in the menu
-```
-
-`sudo PREFIX=/usr ./install.sh` installs to /usr. `DESTDIR=… ./install.sh` stages it for a
-package. `sudo ./install.sh --uninstall` removes it.
-
-To try it without installing, run `python3 src/controlpanel.py` from the checkout.
-
-### Command line
+Install `victorios-controlpanel_<version>_all.deb`. It is built by `build-deb.sh` and preinstalled on VictoriOS. Then open **Control Panel** from the menu, or run:
 
 ```text
-vista-control-panel [page]              home | classic | sysinfo | <category>, e.g. hardware
-vista-control-panel --applet <id>[#tab] open one dialog, e.g. --applet mouse
+victorios-control [page]              home | large | small | sysinfo | devices | <category>, e.g. hardware
+victorios-control --applet <id>[#tab] one dialog, e.g. --applet mouse or --applet power#buttons
 ```
 
-### Environment variables
+The category ids are `system`, `network`, `hardware`, `programs`, `users`, `appearance`, `clock` and `access`.
 
-| Variable | Effect |
-|---|---|
-| `VCP_OS_NAME` | Name shown for the system ("Get started with …"); defaults to `NAME` from os-release |
-| `VCP_LOGO` | Icon name or image file for the System page; defaults to os-release `LOGO` |
-| `VCP_AUTOPLAY` | `1` or `0` forces the AutoPlay agent on or off, whatever the setting says |
-| `VCP_LIBDIR` | Where the launchers look for the program (set by `install.sh`) |
+To try it from a checkout without installing: `python3 src/controlpanel.py`.
 
-## Contributing
+Requirements:
+- **Needed:** Python 3.10+, PyQt6, KDE Plasma 6 (`kcmshell6`, `kreadconfig6`/`kwriteconfig6`) and systemd.
+- **Optional:** `nmcli`, `pactl`, `powerprofilesctl`, `pkexec` and AccountsService, depending on the page. The package's Recommends list them.
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) and the design guide in [docs/DESIGN.md](docs/DESIGN.md).
+## Building and testing
 
-## Credits
+```sh
+sh build-deb.sh                                               # dist/victorios-controlpanel_<v>_all.deb
+docker run --rm -v "$PWD:/src" -w /src ubuntu:26.04 sh tests/ci-test.sh
+```
 
-- Written for **BOONE**, a personal Vista-style Ubuntu remix, and released as a standalone project.
-- The Vista desktop look comes from [VistaThemePlasma](https://gitgud.io/aeroshell/vtp/vistathemeplasma)
-  by the AeroShell project (catpswin56 and contributors).
-- Companion project: [vista-dolphin](https://github.com/ChivanCOM/vista-dolphin), Dolphin
-  as Vista's Explorer. Its command bar links to this Control Panel.
+`tests/ci-test.sh` builds and installs the package in a clean Ubuntu 26.04 container and checks the catalog. It then opens every page and every native dialog offscreen and saves screenshots twice:
+- `shots/bare/`, with only the package's dependencies
+- `shots/kubuntu/`, as on a full Kubuntu 26.04 install. A stand-in `kcmshell6` reports every KDE settings module that Kubuntu ships, from `tests/kcms-ubuntu-26.04.txt`.
 
-Windows and Windows Vista are trademarks of Microsoft. This project is not affiliated with
-or endorsed by Microsoft.
+## Status
+
+- The package installs and every page and native dialog opens in Ubuntu 26.04 containers.
+- **It hasn't yet been used in a real Plasma session**, so none of the dialogs have actually changed settings yet. Try it in a VM first.
 
 ## License
 
 GPL-3.0-or-later. See [LICENSE](LICENSE).
+
+Windows is a trademark of Microsoft Corporation. This project is not affiliated with or endorsed by Microsoft.

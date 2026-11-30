@@ -25,9 +25,22 @@ desktop-file-validate /etc/xdg/autostart/victorios-autoplay.desktop || fail "aut
 [ "$(stat -c %a /usr/lib/victorios-control/helpers/set-computer-name)" = 755 ] || fail "helper mode"
 victorios-control --help | grep -q "Usage" || fail "--help"
 
-step "render"
+step "render (only the package's dependencies)"
 rm -rf shots
-QT_QPA_PLATFORM=offscreen python3 -I tests/render.py /usr/lib/victorios-control shots
+QT_QPA_PLATFORM=offscreen python3 -I tests/render.py /usr/lib/victorios-control shots/bare
+
+step "render (as on Kubuntu 26.04: every KDE settings module it ships)"
+# A stand-in kcmshell6 whose --list prints the modules of a full Kubuntu install, so every
+# kcm: link resolves as it would there (the modules themselves are never opened here).
+fake=$(mktemp -d)
+{
+    echo '#!/bin/sh'
+    echo '[ "${1:-}" = --list ] || exit 1'
+    echo 'echo "The following modules are available:"'
+    grep -v '^#' tests/kcms-ubuntu-26.04.txt | awk '{ printf "echo \"%s - %s\"\n", $1, $2 }'
+} > "$fake/kcmshell6"
+chmod +x "$fake/kcmshell6"
+PATH="$fake:$PATH" QT_QPA_PLATFORM=offscreen python3 -I tests/render.py /usr/lib/victorios-control shots/kubuntu
 
 step "remove"
 apt-get remove -y -qq victorios-controlpanel >/dev/null

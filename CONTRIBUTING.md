@@ -13,7 +13,7 @@ Open an issue with:
 
 1. Read [`docs/DESIGN.md`](docs/DESIGN.md) first. The Control Panel follows a small design
    schema (`src/style.py`): no colours, point sizes, margins or spacings in code — use the
-   tokens and the helpers in `src/ui.py`, so every screen looks like Vista.
+   tokens and the helpers in `src/ui.py`, so every screen looks like Windows 7.
 2. Run it from your checkout, no install needed:
    ```sh
    python3 src/controlpanel.py                  # Control Panel home

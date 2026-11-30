@@ -57,7 +57,7 @@ class AppletDialog(QDialog):
             self.tabs = QTabWidget()
             v.addWidget(self.tabs, 1)
         else:
-            # a VictoriOS Control Panel page: white from edge to edge, the buttons in the grey
+            # a Control Panel page: white from edge to edge, the buttons in the grey
             # command area along the bottom
             import style
             v = vbox(self, "none", "none")

@@ -1,0 +1,29 @@
+name: ci
+
+# Every push / PR: build the .deb, install it in Ubuntu 26.04 and render every page and
+# native dialog offscreen (tests/ci-test.sh). Needs a runner with Docker.
+# The package and the screenshots are kept as artifacts.
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build, install and render in Ubuntu 26.04
+        run: docker run --rm -v "$PWD:/src" -w /src ubuntu:26.04 sh tests/ci-test.sh
+
+      - name: Keep the package and screenshots
+        uses: actions/upload-artifact@v3
+        with:
+          name: victorios-controlpanel
+          path: |
+            dist/*.deb
+            shots/

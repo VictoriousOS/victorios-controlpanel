@@ -1,15 +1,17 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""VictoriOS Control Panel — a Windows Vista style Control Panel for KDE Plasma.
+"""VictoriOS Control Panel — a Windows 7 style Control Panel for KDE Plasma.
 
-Category View, Classic View, instant search, breadcrumbs with Back/Forward, a task pane
-with Recent Tasks, and a native "System" page. Every link opens a KDE settings module
-on its own (kcmshell6) or the right program; see catalog.py for the mapping.
+Windows 7's "View by: Category / Large icons / Small icons", category pages with a
+navigation pane and task links, instant search, breadcrumbs with Back/Forward (each arrow
+lists what is below it), and a native "System" page. Every link opens a native dialog, a
+KDE settings module on its own (kcmshell6) or the right program; see catalog.py.
 
 Usage: victorios-control [page]
        victorios-control --applet <id>[#tab]
        victorios-control --kcm <kde module> [--args ...]   (used by the systemsettings router)
-       page   = home | classic | sysinfo | admintools | backup | sharing | <category id>
+       page   = home | large | small | sysinfo | devices | admintools | backup | sharing
+                | <category id>: system network hardware programs users appearance clock access
        applet = an ID from applets/, e.g. windowcolor | power | mouse | display
 """
 import os
@@ -34,6 +36,9 @@ import style  # noqa: E402
 from style import ICON, SIZE, SPACE  # noqa: E402
 import distro
 RECENT_MAX = 6
+VIEWS = {"category": "Category", "large": "Large icons", "small": "Small icons"}
+ALL_ITEMS = "All Control Panel Items"
+HOME_TITLE = "Adjust your computer’s settings"
 
 
 # ----------------------------------------------------------------------------- environment
@@ -101,7 +106,7 @@ class Env:
 
 # Shared Vista widgets
 from ui import (Link, TaskPane, clear_layout, form_grid, gap, hbox, hrule, icon_label, section,  # noqa: E402
-                text_label, vbox)
+                task_row, text_label, vbox)
 import applets  # noqa: E402
 
 C.merge_extensions(applets.EXTENSIONS)
@@ -129,6 +134,9 @@ class ControlPanel(QMainWindow):
         self.cats = {c.id: c for c in C.CATEGORIES}
         self.applets = [a for a in C.APPLETS if self.env.available(a.action)]
         self.history, self.pos = [], -1
+        self.view = self.settings.value("view", "category")
+        if self.view not in VIEWS:
+            self.view = "category"
 
         self.setWindowTitle(APP_NAME)
         self.setWindowIcon(QIcon.fromTheme("preferences-system"))
@@ -206,7 +214,7 @@ class ControlPanel(QMainWindow):
 
         self.search = QLineEdit()
         self.search.setObjectName("search")
-        self.search.setPlaceholderText("Search")
+        self.search.setPlaceholderText("Search Control Panel")
         self.search.setClearButtonEnabled(True)
         # Vista: the magnifier sits at the right end of the search box
         self.search.addAction(QIcon.fromTheme("system-search"), QLineEdit.ActionPosition.TrailingPosition)
@@ -230,7 +238,7 @@ class ControlPanel(QMainWindow):
             if page in seen or page.startswith("search:"):
                 continue
             seen.append(page)
-            title = {"home": APP_NAME, "classic": "Classic View", "sysinfo": "System"}.get(page)
+            title = {"home": APP_NAME, "sysinfo": "System"}.get(page)
             if not title:
                 title = self.cats[page].name if page in self.cats else C.PAGES.get(page, (page,))[0]
             menu.addAction(title, lambda p=page: self.navigate(p))
@@ -247,28 +255,59 @@ class ControlPanel(QMainWindow):
         self.btn_recent.setFixedSize(self._bar_height - 4, self._bar_height - 4)
 
     def _set_breadcrumbs(self, crumbs):
-        """Vista's breadcrumb: icon, then "▸ Name" for every level and a final ▸ (where
-        Vista offers the pages below), all tight against each other."""
+        """Windows 7's breadcrumb: icon, then "Name ▸" for every level. Each ▸ opens a
+        menu of what is below the name before it (the categories below "Control Panel", a
+        category's items below the category), as in Explorer."""
         clear_layout(self.address_layout)
         icon = icon_label("preferences-system", "small")
         icon.setContentsMargins(SPACE["link_gap"], 0, 0, 0)
         self.address_layout.addWidget(icon)
 
-        def sep():
-            lab = QLabel("\u25B8")
-            lab.setContentsMargins(SPACE["link_gap"] + 1, 0, 1, 0)
-            lab.setStyleSheet(f"color: {style.color('crumb_sep')}; background: transparent;")
-            self.address_layout.addWidget(lab)
+        def arrow(page):
+            entries = self._crumb_children(page)
+            if not entries:
+                lab = QLabel("▸")
+                lab.setContentsMargins(SPACE["link_gap"] + 1, 0, 1, 0)
+                lab.setStyleSheet(f"color: {style.color('crumb_sep')}; background: transparent;")
+                self.address_layout.addWidget(lab)
+                return
+            b = QToolButton(text="▸", autoRaise=True)
+            b.setObjectName("crumbarrow")
+            b.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+            b.setMaximumHeight(self._bar_height - 2)
+            menu = QMenu(b)
+            for title, icon_name, fn in entries:
+                menu.addAction(QIcon.fromTheme(icon_name, QIcon.fromTheme("preferences-other")), title, fn)
+            b.setMenu(menu)
+            self.address_layout.addWidget(b)
+
+        arrow(None)
         for i, (title, page) in enumerate(crumbs):
-            sep()
             b = QToolButton(text=title, autoRaise=True)
             b.setObjectName("crumb")
             b.setMaximumHeight(self._bar_height - 2)
             if page and i < len(crumbs) - 1:
                 b.clicked.connect(lambda _=False, p=page: self.navigate(p))
             self.address_layout.addWidget(b)
-        sep()
+            arrow(page or self._current_page())
         self.address_layout.addStretch(1)
+
+    def _current_page(self):
+        return self.history[self.pos] if self.pos >= 0 else "home"
+
+    def _crumb_children(self, page):
+        """[(title, icon, callback)] listed under a breadcrumb arrow."""
+        if page is None:
+            return [(APP_NAME, "preferences-system", lambda: self.navigate("category"))]
+        if page in ("home", "category"):
+            out = [(ALL_ITEMS, "preferences-system", lambda: self.navigate("large"))]
+            for c in self._home_categories():
+                out.append((c.name, c.icon, lambda c=c: self.navigate(c.id)))
+            return out
+        if page in self.cats:
+            return [(a.name, a.icon, lambda a=a: self.run(a.action, a.name))
+                    for a in self._category_applets(page)]
+        return []
 
     def _clear_taskpane(self):
         self.taskpane.clear()
@@ -285,49 +324,73 @@ class ControlPanel(QMainWindow):
         self.taskpane.add_heading(text)
 
     def _fill_taskpane(self, page):
+        """Windows 7: no pane on the home page (any view) or search results; elsewhere
+        "Control Panel Home", the categories (the current one in bold) or the page's tasks,
+        and "See also" at the bottom."""
+        show = page != "home" and not page.startswith("search:")
+        self.taskpane.setVisible(show)
         self._clear_taskpane()
-        self._pane_link("Control Panel Home", page="home", current=(page == "home"))
-        if page != "home" and not page.startswith("search:") and page != "classic":
-            for c in C.CATEGORIES:
-                if c.hidden or not self._category_applets(c.id):
-                    continue
-                self._pane_link(c.name, page=c.id, current=(c.id == page))
-        self._pane_link("Classic View", page="classic", current=(page == "classic"))
+        if not show:
+            return
+        self._pane_link("Control Panel Home", page="category")
         if page == "sysinfo":
-            self._pane_heading("Tasks")
             for t in (C.Task("Device Manager", "app:kinfocenter"),
+                      C.Task("Remote settings", "kcm:kcm_krdpserver"),
                       C.Task("System protection", "native:sysprops#protection|app:timeshift-launcher"),
                       C.Task("Advanced system settings", "native:sysprops#advanced|app:systemsettings")):
                 if self.env.available(t.action):
                     self._pane_link(t.label, action=t.action)
-        if page == "personalize":
-            # Vista's Personalization tasks
-            self._pane_heading("Tasks")
+        elif page == "personalize":
             for t in (C.Task("Change desktop icons", "native:desktopicons"),
-                      C.Task("Adjust font size (DPI)", "kcm:kcm_fonts")):
+                      C.Task("Change mouse pointers", "native:mouse#pointers|kcm:kcm_cursortheme"),
+                      C.Task("Change your account picture", "native:useraccounts#picture|kcm:kcm_users")):
                 if self.env.available(t.action):
                     self._pane_link(t.label, action=t.action)
-        recent = self._recent()
-        if recent and page in ("home", "classic"):
-            self._pane_heading("Recent Tasks")
-            for label, action in recent:
-                if self.env.available(action):
-                    self._pane_link(label, action=action)
+        else:
+            if page in self.cats:
+                current = self.cats[page].parent or page
+            else:
+                current = self._parent_of(page)
+            for c in self._home_categories():
+                self._pane_link(c.name, page=c.id, current=(c.id == current))
         self.taskpane.add_stretch()
-        if page in ("home", "classic"):
+        see_also = {
+            "sysinfo": [C.Task(f"{distro.NAME} Update", C.UPDATE),
+                        C.Task("Performance Information and Tools", "app:plasma-systemmonitor")],
+            "personalize": [C.Task("Display", "native:display|kcm:kcm_kscreen"),
+                            C.Task("Taskbar and Start Menu", C.START_MENU_SETTINGS + "|kcm:kcm_workspace"),
+                            C.Task("Ease of Access Center", "kcm:kcm_access")],
+            "system": [C.Task("All KDE Settings", "app:systemsettings")],
+        }.get(page, [])
+        shown = [t for t in see_also if self.env.available(t.action)]
+        if shown:
             self._pane_heading("See also")
-            for t in (C.Task(f"{distro.NAME} Update", "app:plasma-discover --mode Update"),
-                      C.Task("All Settings", "app:systemsettings")):
-                if self.env.available(t.action):
-                    self._pane_link(t.label, action=t.action)
+            for t in shown:
+                self._pane_link(t.label, action=t.action)
+
+    def _parent_of(self, page):
+        """The category a task page (devices, backup, sharing ...) is reached from."""
+        return next((a.category for a in C.APPLETS if a.action == f"page:{page}"), None)
 
     # ------------------------------------------------------------------ navigation
     def _page_exists(self, page):
-        return (page in ("home", "classic", "sysinfo") or page in self.cats or page in C.PAGES
-                or page.startswith("search:"))
+        return (page in ("home", "sysinfo", "classic", "all") or page in VIEWS
+                or page in self.cats or page in C.PAGES or page.startswith("search:"))
+
+    def set_view(self, view):
+        """View by: "category", "large" or "small" (remembered, as in Windows 7)."""
+        self.view = view
+        self.settings.setValue("view", view)
 
     def navigate(self, page, push=True):
-        """Show a page; push=False moves within the history (Back/Forward)."""
+        """Show a page; push=False moves within the history (Back/Forward). "category",
+        "large" and "small" switch the home page's view ("classic" and "all", the upstream
+        names, mean the icons view)."""
+        if page in ("classic", "all"):
+            page = "large" if self.view == "category" else self.view
+        if page in VIEWS:
+            self.set_view(page)
+            page = "home"
         if not self._page_exists(page):
             return
         if push:
@@ -409,10 +472,10 @@ class ControlPanel(QMainWindow):
         return [a for a in self.applets if a.category == cat_id]
 
     def _render(self, page):
-        if page == "home":
+        if page == "home" and self.view == "category":
             title, crumbs, w = APP_NAME, [(APP_NAME, None)], self._page_home()
-        elif page == "classic":
-            title, crumbs, w = APP_NAME, [(APP_NAME, "home"), ("Classic View", None)], self._page_classic()
+        elif page == "home":
+            title, crumbs, w = ALL_ITEMS, [(APP_NAME, "home"), (ALL_ITEMS, None)], self._page_icons()
         elif page == "sysinfo":
             title = "System"
             crumbs = [(APP_NAME, "home"), (self.cats["system"].name, "system"), ("System", None)]
@@ -422,7 +485,7 @@ class ControlPanel(QMainWindow):
             title, crumbs, w = f"Search results for “{q}”", [(APP_NAME, "home"), ("Search Results", None)], self._page_search(q)
         elif page in C.PAGES:
             name = C.PAGES[page][0]
-            parent = next((a.category for a in C.APPLETS if a.action == f"page:{page}"), None)
+            parent = self._parent_of(page)
             crumbs = [(APP_NAME, "home")]
             if parent and parent in self.cats:
                 crumbs.append((self.cats[parent].name, parent))
@@ -431,9 +494,8 @@ class ControlPanel(QMainWindow):
         else:
             c = self.cats[page]
             crumbs = [(APP_NAME, "home")]
-            if c.hidden:   # Administrative Tools / Personalization live under a category
-                parent = "appearance" if page == "personalize" else "system"
-                crumbs.append((self.cats[parent].name, parent))
+            if c.parent in self.cats:   # Administrative Tools / Personalization live under a category
+                crumbs.append((self.cats[c.parent].name, c.parent))
             crumbs.append((c.name, None))
             title, w = c.name, self._page_category(page)
         self.setWindowTitle(title)
@@ -459,27 +521,40 @@ class ControlPanel(QMainWindow):
         v.addLayout(h)
         v.addWidget(hrule())
 
-    def _task_links(self, tasks, layout):
-        shown = 0
+    def _links(self, tasks):
+        """Link widgets for the available tasks."""
+        out = []
         for t in tasks:
             if not self.env.available(t.action):
                 continue
             link = Link(t.label, "link")
             link.clicked.connect(lambda t=t: self.run(t.action, t.label))
-            layout.addWidget(link)
-            shown += 1
-        return shown
+            out.append(link)
+        return out
 
-    def _icon_block(self, icon, title_link, body_widgets=(), tasks=()):
-        """The Control Panel's repeating unit: large icon, green title link, then
-        an optional description and blue task links, all top-aligned."""
+    def _task_links(self, tasks, layout):
+        links = self._links(tasks)
+        for link in links:
+            layout.addWidget(link)
+        return len(links)
+
+    def _icon_block(self, icon, title_link, body_widgets=(), tasks=(), inline=False):
+        """The Control Panel's repeating unit: large icon, green title link, then an
+        optional description and blue task links, all top-aligned. inline=True puts the
+        task links in one wrapping row with "|" between them (Windows 7 category pages);
+        otherwise one per line (the home page)."""
         box = hbox(spacing="icon_gap")
         box.addWidget(icon_label(icon, "large"), 0, Qt.AlignmentFlag.AlignTop)
         col = vbox(spacing="link_gap")
         col.addWidget(title_link)
         for w in body_widgets:
             col.addWidget(w)
-        self._task_links(tasks, col)
+        if inline:
+            row = task_row(self._links(tasks))
+            if row:
+                col.addWidget(row)
+        else:
+            self._task_links(tasks, col)
         col.addStretch(1)
         box.addLayout(col, 1)
         return box
@@ -490,16 +565,41 @@ class ControlPanel(QMainWindow):
         title.setToolTip(a.description)
         body = []
         if (show_desc or not a.tasks) and a.description:
-            body.append(text_label(a.description, "body"))     # Vista: descriptions in black
-        return self._icon_block(a.icon, title, body, a.tasks)
+            body.append(text_label(a.description, "body"))
+        return self._icon_block(a.icon, title, body, a.tasks, inline=True)
+
+    def _home_categories(self):
+        return [c for c in C.CATEGORIES if not c.hidden and self._category_applets(c.id)]
+
+    def _home_header(self, v):
+        """ "Adjust your computer's settings" on the left, "View by: Category ▾" on the right."""
+        h = hbox(spacing="related")
+        h.addWidget(text_label(HOME_TITLE, "instruction", wrap=False))
+        h.addStretch(1)
+        h.addWidget(text_label("View by:", "body", wrap=False, selectable=False))
+        b = QToolButton(text=VIEWS[self.view] + " ▾")
+        b.setObjectName("viewby")
+        b.setCursor(Qt.CursorShape.PointingHandCursor)
+        b.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+        menu = QMenu(b)
+        for key, label in VIEWS.items():
+            act = menu.addAction(label, lambda k=key: self.navigate(k))
+            act.setCheckable(True)
+            act.setChecked(key == self.view)
+        b.setMenu(menu)
+        h.addWidget(b)
+        v.addLayout(h)
 
     def _page_home(self):
+        """Category view: Windows 7's eight categories in two columns, each with its first
+        task links."""
         w, v = self._page_frame()
-        # Vista's Control Panel Home has no heading: the categories start right away
+        self._home_header(v)
+        gap(v, "section")
         grid = form_grid()
         grid.setHorizontalSpacing(SPACE["home_col"])
         grid.setVerticalSpacing(SPACE["home_row"])
-        cats = [c for c in C.CATEGORIES if not c.hidden and self._category_applets(c.id)]
+        cats = self._home_categories()
         half = (len(cats) + 1) // 2
         for i, c in enumerate(cats):
             title = Link(c.name, "link_title")
@@ -511,6 +611,43 @@ class ControlPanel(QMainWindow):
         grid.setColumnStretch(1, 1)
         v.addLayout(grid)
         v.addStretch(1)
+        return w
+
+    def _page_icons(self):
+        """Large icons / Small icons: every item once, by name, icon left of its name, in
+        rows that fill the window; a single click opens it (Windows 7)."""
+        from PyQt6.QtWidgets import QListView
+        w = QWidget()
+        w.setObjectName("page")
+        v = vbox(w, "cp_page", "unrelated")
+        self._home_header(v)
+        large = self.view == "large"
+        size = ICON["medium" if large else "small"]
+        lst = QListWidget()
+        lst.setObjectName("iconlist")
+        lst.setViewMode(QListView.ViewMode.ListMode)
+        lst.setFlow(QListView.Flow.LeftToRight)
+        lst.setWrapping(True)
+        lst.setResizeMode(QListView.ResizeMode.Adjust)
+        lst.setMovement(QListView.Movement.Static)
+        lst.setUniformItemSizes(True)
+        lst.setIconSize(QSize(size, size))
+        lst.setGridSize(QSize(*SIZE["icons_large" if large else "icons_small"]))
+        lst.setFrameShape(QFrame.Shape.NoFrame)
+        lst.setMouseTracking(True)
+        lst.setCursor(Qt.CursorShape.PointingHandCursor)
+        seen = set()
+        for a in sorted(self.applets, key=lambda a: a.name.lower()):
+            if a.id in C.ICONS_EXCLUDE or a.name in seen:
+                continue
+            seen.add(a.name)
+            it = QListWidgetItem(QIcon.fromTheme(a.icon, QIcon.fromTheme("preferences-other")), a.name)
+            it.setToolTip(a.description or a.name)
+            it.setData(Qt.ItemDataRole.UserRole, (a.action, a.name))
+            lst.addItem(it)
+        lst.itemClicked.connect(lambda it: self.run(*it.data(Qt.ItemDataRole.UserRole)))
+        lst.itemActivated.connect(lambda it: self.run(*it.data(Qt.ItemDataRole.UserRole)))
+        v.addWidget(lst, 1)
         return w
 
     def _page_category(self, cat_id):
@@ -534,73 +671,6 @@ class ControlPanel(QMainWindow):
             col.addWidget(text_label("The tools for this aren\u2019t installed.", "secondary"))
         v.addLayout(col)
         v.addStretch(1)
-        return w
-
-    def _page_classic(self):
-        """Vista's Classic View: every item as a 48 px icon on Explorer's grid, under the
-        Name / Category column header (click to sort, again to reverse)."""
-        from PyQt6.QtGui import QStandardItemModel
-        from PyQt6.QtWidgets import QHeaderView
-        w = QWidget()
-        w.setObjectName("classic")
-        v = vbox(w, "none")
-        v.setSpacing(0)
-        header = QHeaderView(Qt.Orientation.Horizontal)
-        # a third, empty section runs the header to the window's edge, like Explorer's
-        model = QStandardItemModel(0, 3, header)
-        model.setHorizontalHeaderLabels(["Name", "Category", ""])
-        header.setModel(model)
-        header.setSectionsClickable(True)
-        header.setSortIndicatorShown(True)
-        header.setSortIndicator(0, Qt.SortOrder.AscendingOrder)
-        header.setDefaultAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
-        for col, width in enumerate(SIZE["classic_columns"]):
-            header.resizeSection(col, width)
-        header.setStretchLastSection(True)
-        header.setFixedHeight(header.sizeHint().height())
-        v.addWidget(header)
-
-        lst = QListWidget()
-        lst.setObjectName("classiclist")
-        lst.setViewMode(QListWidget.ViewMode.IconMode)
-        lst.setResizeMode(QListWidget.ResizeMode.Adjust)
-        lst.setMovement(QListWidget.Movement.Static)
-        lst.setIconSize(QSize(ICON["large"], ICON["large"]))
-        lst.setGridSize(QSize(*SIZE["classic_tile"]))
-        lst.setWordWrap(True)
-        lst.setTextElideMode(Qt.TextElideMode.ElideRight)
-        lst.setUniformItemSizes(True)
-        lst.setFrameShape(QFrame.Shape.NoFrame)
-        cat_name = {c.id: c.name for c in C.CATEGORIES}
-        seen = set()
-        for a in self.applets:
-            if a.id in C.CLASSIC_EXCLUDE or a.name in seen:
-                continue
-            seen.add(a.name)
-            it = QListWidgetItem(QIcon.fromTheme(a.icon, QIcon.fromTheme("preferences-other")), a.name)
-            it.setToolTip(f"{a.name}\n{a.description}" if a.description else a.name)
-            it.setData(Qt.ItemDataRole.UserRole, (a.action, a.name))
-            it.setData(Qt.ItemDataRole.UserRole + 1, (cat_name.get(a.category, ""), a.name.lower()))
-            lst.addItem(it)
-
-        def sort(col, order):
-            items = [lst.takeItem(0) for _ in range(lst.count())]
-            key = (lambda it: it.text().lower()) if col == 0 else (lambda it: it.data(Qt.ItemDataRole.UserRole + 1))
-            for it in sorted(items, key=key, reverse=(order == Qt.SortOrder.DescendingOrder)):
-                lst.addItem(it)
-        def clicked(col, order):
-            if col == 2:   # the filler section sorts nothing: keep the last real column
-                header.blockSignals(True)
-                header.setSortIndicator(clicked.col, clicked.order)
-                header.blockSignals(False)
-                return
-            clicked.col, clicked.order = col, order
-            sort(col, order)
-        clicked.col, clicked.order = 0, Qt.SortOrder.AscendingOrder
-        header.sortIndicatorChanged.connect(clicked)
-        sort(0, Qt.SortOrder.AscendingOrder)
-        lst.itemActivated.connect(lambda it: self.run(*it.data(Qt.ItemDataRole.UserRole)))
-        v.addWidget(lst, 1)
         return w
 
     def _page_search(self, q):
@@ -757,9 +827,18 @@ def system_info():
 
 
 def ensure_icon_theme():
-    """Without a platform theme (e.g. a bare X/Wayland session) Qt has no icon theme;
-    use the user's KDE icon theme so icons still show."""
-    if not QIcon.themeName():
+    """Without a platform theme (e.g. a bare X/Wayland session) Qt has no real icon theme
+    (an empty name, or just the "hicolor" base); use the user's KDE icon theme so icons
+    still show."""
+    # Without a platform theme Qt may also search only its own resources (":/icons"):
+    # add the XDG icon folders, as a desktop session would.
+    paths = QIcon.themeSearchPaths()
+    data_dirs = (os.environ.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share").split(":")
+    for d in [os.path.join(distro.data_home(), "icons")] + [os.path.join(d, "icons") for d in data_dirs if d]:
+        if d not in paths and os.path.isdir(d):
+            paths.append(d)
+    QIcon.setThemeSearchPaths(paths)
+    if QIcon.themeName() in ("", "hicolor"):
         from ui import kread
         QIcon.setThemeName(kread("kdeglobals", "Icons", "Theme", "breeze") or "breeze")
         QIcon.setFallbackThemeName("breeze")

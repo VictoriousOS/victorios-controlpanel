@@ -1,9 +1,10 @@
 # VictoriOS Control Panel — design and developer guide
 
-A Windows Vista style Control Panel: Windows interface, KDE / system backends.
+A Windows 7 style Control Panel: Windows interface, KDE / system backends. (A fork of
+Vista Control Panel; the native dialogs and most of this guide come from it.)
 
 ```
-controlpanel.py   window: Category View, category pages, Classic View, search, System page
+controlpanel.py   window: View by Category / Large icons / Small icons, category pages, search, System page
 catalog.py        what's in it: categories, applets, task links, actions (+ merge_extensions)
 style.py          design schema: colors, spacing, margins, type roles, icon and window sizes
 ui.py             shared Vista widgets (Link, labels, layouts) and helpers (run, Jobs, kread/kwrite)
@@ -19,7 +20,7 @@ Run: `victorios-control [page]` or `victorios-control --applet <id>[#tab]`
 ## Design schema (`style.py`)
 
 Every screen takes its look from `style.py`; **no colors, point sizes, margins or
-spacings in code**. Based on the Windows Vista UX guidelines, on a 4 px grid.
+spacings in code**. Based on the Windows Vista / 7 UX guidelines, on a 4 px grid.
 
 | | tokens |
 |---|---|

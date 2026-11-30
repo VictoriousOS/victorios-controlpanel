@@ -58,7 +58,8 @@ win = cp.ControlPanel("home")
 win.resize(*cp.SIZE["control_panel"])
 win.show()
 pages = getattr(cp, "TEST_PAGES", None) or (
-    ["home", "classic", "sysinfo"] + [c.id for c in C.CATEGORIES] + list(C.PAGES) + ["search:mouse"])
+    ["category", "large", "small", "classic", "sysinfo"] + [c.id for c in C.CATEGORIES] + list(C.PAGES)
+    + ["search:mouse", "category"])
 for p in pages:
     def show(p=p):
         win.navigate(p)

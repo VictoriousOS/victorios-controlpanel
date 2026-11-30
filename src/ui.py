@@ -5,10 +5,10 @@ labels, layouts, the task pane, command running (run, Jobs) and KDE config acces
 import os
 import subprocess
 
-from PyQt6.QtCore import QObject, QProcess, QSize, Qt, pyqtSignal
+from PyQt6.QtCore import QObject, QPoint, QProcess, QRect, QSize, Qt, pyqtSignal
 from PyQt6.QtGui import QIcon
-from PyQt6.QtWidgets import (QFrame, QGridLayout, QHBoxLayout, QLabel, QListWidget, QSizePolicy, QWidget,
-                             QVBoxLayout)
+from PyQt6.QtWidgets import (QFrame, QGridLayout, QHBoxLayout, QLabel, QLayout, QListWidget, QSizePolicy,
+                             QWidget, QVBoxLayout)
 
 import style
 from style import ICON, MARGIN, SPACE
@@ -264,9 +264,8 @@ def kwrite(file, groups, key, value):
 
 
 class TaskPane(QFrame):
-    """Windows Vista's Control Panel task pane: a blue-to-green gradient with soft light
-    swooshes low down, white links one per SIZE["pane_pitch"] pixels, bold white headings,
-    and a bullet hanging in the margin beside the page you are on."""
+    """The Windows 7 Control Panel's navigation pane: pale blue, dark blue links one per
+    SIZE["pane_pitch"] pixels, the page you are on in bold, grey headings ("See also")."""
 
     def __init__(self, parent=None, width=None):
         super().__init__(parent)
@@ -284,12 +283,13 @@ class TaskPane(QFrame):
         pad = max(0, style.SIZE["pane_pitch"] - fm.height())
         h.setContentsMargins(0, pad // 2, 0, pad - pad // 2)
         h.setSpacing(0)
-        dot = QLabel("•" if bullet else "")
-        dot.setFixedWidth(style.SIZE["pane_bullet"])
-        dot.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
-        dot.setStyleSheet(f"color: {style.color('pane_link')}; background: transparent;")
-        dot.setFont(widget.font())
-        h.addWidget(dot, 0, Qt.AlignmentFlag.AlignTop)
+        if style.SIZE["pane_bullet"]:
+            dot = QLabel("•" if bullet else "")
+            dot.setFixedWidth(style.SIZE["pane_bullet"])
+            dot.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
+            dot.setStyleSheet(f"color: {style.color('pane_link')}; background: transparent;")
+            dot.setFont(widget.font())
+            h.addWidget(dot, 0, Qt.AlignmentFlag.AlignTop)
         h.addWidget(widget, 1)
         self.layout_.addWidget(row)
         return widget
@@ -311,35 +311,16 @@ class TaskPane(QFrame):
         clear_layout(self.layout_)
 
     def paintEvent(self, e):
-        from PyQt6.QtCore import QPointF
-        from PyQt6.QtGui import QColor, QLinearGradient, QPainter, QPainterPath, QPen
+        """Windows 7's navigation pane: a pale blue gradient and a hairline on its right."""
+        from PyQt6.QtGui import QColor, QLinearGradient, QPainter
         p = QPainter(self)
         w, h = self.width(), self.height()
         g = QLinearGradient(0, 0, 0, h)
-        for at, key in ((0.0, "pane_g0"), (0.45, "pane_g1"), (0.72, "pane_g2"), (1.0, "pane_g3")):
+        for at, key in ((0.0, "pane_g0"), (0.35, "pane_g1"), (0.7, "pane_g2"), (1.0, "pane_g3")):
             g.setColorAt(at, QColor(style.color(key)))
         p.fillRect(self.rect(), g)
-        p.setRenderHint(QPainter.RenderHint.Antialiasing)
-        # Vista's swooshes: soft translucent bands rising from the lower left, a few
-        # brighter threads along their edges
-        p.setPen(Qt.PenStyle.NoPen)
-        for top, depth, alpha in ((0.58, 0.20, 26), (0.66, 0.16, 22), (0.75, 0.12, 20)):
-            path = QPainterPath(QPointF(-4, h * (top + depth)))
-            path.cubicTo(QPointF(w * 0.25, h * (top + depth * 0.4)), QPointF(w * 0.55, h * top),
-                         QPointF(w + 4, h * (top - 0.08)))
-            path.lineTo(w + 4, h * (top - 0.08 + depth * 0.35))
-            path.cubicTo(QPointF(w * 0.6, h * (top + depth * 0.45)), QPointF(w * 0.3, h * (top + depth * 0.9)),
-                         QPointF(-4, h * (top + depth * 1.35)))
-            path.closeSubpath()
-            p.setBrush(QColor(255, 255, 255, alpha))
-            p.drawPath(path)
-        for top, alpha in ((0.62, 70), (0.70, 55), (0.79, 45), (0.84, 35)):
-            path = QPainterPath(QPointF(-4, h * (top + 0.16)))
-            path.cubicTo(QPointF(w * 0.3, h * (top + 0.07)), QPointF(w * 0.6, h * top),
-                         QPointF(w + 4, h * (top - 0.07)))
-            p.setPen(QPen(QColor(255, 255, 255, alpha), 1.0))
-            p.setBrush(Qt.BrushStyle.NoBrush)
-            p.drawPath(path)
+        p.setPen(QColor(style.color("pane_edge")))
+        p.drawLine(w - 1, 0, w - 1, h)
         p.end()
 
 
@@ -455,3 +436,76 @@ class DetailsPane(QFrame):
             p.setPen(QPen(QColor(255, 255, 255, 190 - i * 35), 1.2))
             p.drawPath(path)
         p.end()
+
+
+class FlowLayout(QLayout):
+    """Lays widgets out left to right and wraps them onto the next line when the row is
+    full, like words in a paragraph (Windows 7's task links under an item's name)."""
+
+    def __init__(self, parent=None, hspacing=0, vspacing=0):
+        super().__init__(parent)
+        self._items = []
+        self._h, self._v = hspacing, vspacing
+        self.setContentsMargins(0, 0, 0, 0)
+
+    def addItem(self, item):
+        self._items.append(item)
+
+    def count(self):
+        return len(self._items)
+
+    def itemAt(self, i):
+        return self._items[i] if 0 <= i < len(self._items) else None
+
+    def takeAt(self, i):
+        return self._items.pop(i) if 0 <= i < len(self._items) else None
+
+    def expandingDirections(self):
+        return Qt.Orientation.Horizontal
+
+    def hasHeightForWidth(self):
+        return True
+
+    def heightForWidth(self, width):
+        return self._arrange(QRect(0, 0, width, 0), apply=False)
+
+    def setGeometry(self, rect):
+        super().setGeometry(rect)
+        self._arrange(rect, apply=True)
+
+    def sizeHint(self):
+        return self.minimumSize()
+
+    def minimumSize(self):
+        size = QSize()
+        for item in self._items:
+            size = size.expandedTo(item.minimumSize())
+        return size
+
+    def _arrange(self, rect, apply):
+        x, y, line = rect.x(), rect.y(), 0
+        for item in self._items:
+            hint = item.sizeHint()
+            if x > rect.x() and x + hint.width() > rect.right() + 1:
+                x, y, line = rect.x(), y + line + self._v, 0
+            if apply:
+                item.setGeometry(QRect(QPoint(x, y), hint))
+            x += hint.width() + self._h
+            line = max(line, hint.height())
+        return y + line - rect.y()
+
+
+def task_row(links):
+    """Task links in one wrapping row, separated by a grey "|" (Windows 7 category pages).
+    -> a QWidget, or None when there are no links."""
+    if not links:
+        return None
+    w = QWidget()
+    flow = FlowLayout(w, hspacing=style.SPACE["related"], vspacing=style.SPACE["link_gap"])
+    for i, link in enumerate(links):
+        if i:
+            flow.addWidget(text_label("|", "task_sep", wrap=False, selectable=False))
+        link.setWordWrap(False)
+        link.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
+        flow.addWidget(link)
+    return w

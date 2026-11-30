@@ -2,13 +2,14 @@
 """VictoriOS Control Panel design schema.
 
 Every size, spacing, font and color the Control Panel and its applets use comes from
-here, so all screens look like one product. Based on the Windows Vista UX guidelines
-(Segoe UI 9 pt body, 12 pt "main instruction" in blue, ~11 px dialog margins, ~7 px
-between related and ~11 px between unrelated controls), rounded to a 4 px grid. Colors and
-Control Panel geometry are measured from Vista screenshots (Microsoft's "Windows Vista UX
-Walkthrough" and lossless captures): text #003399 / #0066CC / #3399FF are the guideline
-values; the task pane is Vista's blue-to-green gradient, 208 px wide, white links on a
-25 px pitch starting 36 px from its edge.
+here, so all screens look like one product. Based on the Windows Vista / Windows 7 UX
+guidelines (Segoe UI 9 pt body, 12 pt "main instruction" in blue, ~11 px dialog margins,
+~7 px between related and ~11 px between unrelated controls), rounded to a 4 px grid.
+Text #003399 / #0066CC / #3399FF are the guideline values (unchanged in Windows 7).
+
+The navigation pane is Windows 7's: a pale blue gradient with a hairline on its right,
+dark blue links, the current page in bold black, no bullets. (The fork's upstream, Vista
+Control Panel, drew Vista's blue-to-green pane here.)
 
 Fonts are *ratios* of the system UI font, so a larger system font scales everything
 consistently. Use the roles below; don't set point sizes or colors directly."""
@@ -22,15 +23,21 @@ COLOR = {
     "secondary": "#5b5b5b",     # descriptions, explanations, column captions
     "instruction": "#003399",   # main instruction / page headings (Vista MainInstruction)
     "section": "#003399",       # section headings (Vista group headers)
-    "heading": "#1e7b1e",       # category and applet names (VictoriOS Control Panel green)
+    "heading": "#1e7b1e",       # category and applet names (the Control Panel green)
     "link": "#0066cc",          # Vista HyperLinkText
     "link_hover": "#3399ff",    # Vista Hot
-    "pane_link": "#ffffff",     # task pane links: white on the blue-green pane
-    "pane_hover": "#ffffff",
-    "pane_g0": "#416fa6",       # task pane gradient, top ... bottom (measured)
-    "pane_g1": "#4f8793",
-    "pane_g2": "#5d9f82",
-    "pane_g3": "#6cb772",
+    "pane_link": "#1e3287",     # navigation pane links (Windows 7: dark blue)
+    "pane_hover": "#3399ff",
+    "pane_current": "#000000",  # the page you are on: bold black
+    "pane_heading": "#5b5b5b",  # "See also", "Tasks"
+    "pane_g0": "#f5f9fd",       # navigation pane gradient, top ... bottom
+    "pane_g1": "#eef4fb",
+    "pane_g2": "#e6eef8",
+    "pane_g3": "#dfe9f5",
+    "pane_edge": "#c5d5e8",     # hairline between the pane and the page
+    "task_sep": "#a0a0a0",      # the "|" between task links on a category page
+    "item_hover": "#e5f3fb",    # Large / Small icons: hovered item (Windows 7 Explorer)
+    "item_hover_border": "#70c0e7",
     "error": "#b00020",
     "rule": "#d5dfe9",          # horizontal separator lines
     "command_area": "#f0f0f0",  # Vista: the grey strip with the buttons under a page
@@ -88,7 +95,7 @@ MARGIN = {                # (left, top, right, bottom)
     "dialog": (M, M, M, M),            # outer dialog edge (around tabs and buttons)
     "dialog_page": (M, M, M, M),       # inside a tab / the single page of a dialog
     "cp_page": (23, 20, 23, XL),       # Control Panel content (Vista: heading 23 px from the pane)
-    "taskpane": (22, 16, 8, 22),       # Vista: bullets at 22 px, link text at 36 px
+    "taskpane": (16, 16, 8, 16),       # Windows 7: links 16 px from the pane's edge
     "pane_row": (0, 0, 0, 0),
     "navbar": (S, S - 2, S, S - 2),
     "address": (XS, 1, XS, 1),
@@ -102,16 +109,18 @@ SIZE = {                  # default window sizes (w, h)
     "control_panel": (980, 700),
     "dialog": (460, 500),            # standard property sheet
     "dialog_wide": (620, 540),       # pages with two columns of controls
-    "taskpane_width": 208,           # VictoriOS Control Panel task pane
-    "pane_pitch": 25,                # one task pane link per 25 px (Vista)
-    "pane_bullet": 14,               # bullet column before the current page's link
+    "taskpane_width": 200,           # navigation pane
+    "pane_pitch": 22,                # one pane link per 22 px
+    "pane_bullet": 0,                # Windows 7 marks the current page in bold, without a bullet
     "dialog_pane_width": 208,        # task pane inside an applet window (as wide as Vista's)
     "search_width": 220,
     "label_column": 180,             # first column of label/value grids
     "swatch": (60, 52),              # color swatches (Window Color)
     "clock": 150,                    # analog clock (Date and Time)
-    "classic_tile": (75, 98),        # Classic View grid cell (Vista: 48 px icon + two text lines)
-    "classic_columns": (75, 100),    # Classic View header: Name, Category
+    "classic_tile": (75, 98),        # (upstream's Classic View grid cell; unused)
+    "classic_columns": (75, 100),
+    "icons_large": (250, 44),        # "Large icons" view: 32 px icon, name to its right
+    "icons_small": (220, 24),        # "Small icons" view: 16 px icon
     "button_min_width": 80,          # OK / Cancel / Apply (Windows: 50 DLU)
     "monitor_canvas_height": 170,    # Display Settings arrangement area
     "identify": (220, 220),          # Identify Monitors overlay
@@ -142,8 +151,9 @@ TYPE = {
     "choice": Role(color="instruction"),               # an action you click (AutoPlay "View pictures")
     "link": Role(color="link"),
     "pane_link": Role(color="pane_link"),
-    "pane_current": Role(bold=True, color="pane_link"),     # the page you're on
-    "pane_heading": Role(bold=True, color="pane_link"),
+    "pane_current": Role(bold=True, color="pane_current"),  # the page you're on
+    "pane_heading": Role(color="pane_heading"),
+    "task_sep": Role(color="task_sep"),
     "link_title": Role(11 / 9, color="heading"),       # applet / category name links
     "error": Role(color="error"),
     "monitor_number": Role(18 / 9, bold=True, color="monitor_text"),   # number on a monitor tile
@@ -191,4 +201,14 @@ QToolButton#addressdrop::menu-indicator {{ image: none; }}
 QToolButton#crumb {{ padding: 1px 2px; color: {c['text']}; }}
 QListWidget#classiclist {{ background: {c['page']}; padding: 2px 4px; }}
 QListWidget#classiclist::item {{ color: {c['text']}; }}
+QListWidget#iconlist {{ background: {c['page']}; border: none; outline: none; }}
+QListWidget#iconlist::item {{ color: {c['text']}; border: 1px solid transparent; border-radius: 3px; padding: 2px; }}
+QListWidget#iconlist::item:hover, QListWidget#iconlist::item:selected {{
+    background: {c['item_hover']}; border: 1px solid {c['item_hover_border']}; color: {c['text']}; }}
+QToolButton#viewby {{ border: none; background: transparent; color: {c['link']}; padding: 0 2px; }}
+QToolButton#viewby:hover {{ color: {c['link_hover']}; text-decoration: underline; }}
+QToolButton#viewby::menu-indicator {{ image: none; }}
+QToolButton#crumbarrow {{ border: none; background: transparent; color: {c['crumb_sep']}; padding: 0 2px; }}
+QToolButton#crumbarrow:hover {{ background: {c['item_hover']}; }}
+QToolButton#crumbarrow::menu-indicator {{ image: none; }}
 """
